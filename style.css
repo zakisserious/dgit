@@ -532,7 +532,43 @@ body[data-page="index"] header{position:relative;border:0;background:transparent
 .home-stage{overflow:clip}
 .stage-heading{position:relative;z-index:1}
 .stage-heading h1{font-size:clamp(3.3rem,7vw,6rem);letter-spacing:-.065em;margin:11px 0 0;font-weight:700}
-.stage-logo{display:block;margin-inline:auto;width:clamp(112px,16vw,184px);height:auto}
+.stage-logo{margin-inline:auto;width:clamp(112px,16vw,184px);perspective:420px}
+.stage-logo-art{position:relative}
+.stage-logo img{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion: no-preference) and (any-hover: hover) and (any-pointer: fine){
+  .stage-logo-art{
+    transform:rotateX(var(--logo-tilt-x, 0deg)) rotateY(var(--logo-tilt-y, 0deg));
+    transition:transform 220ms ease-out;
+  }
+}
+.site-intro{display:none}
+@media (prefers-reduced-motion: no-preference){
+  .has-site-intro .site-intro{
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:100;
+    pointer-events:none;
+    overflow:hidden;
+    animation:site-intro-fallback 2.5s step-end forwards;
+  }
+  .site-intro-backdrop,.site-intro canvas{position:absolute;inset:0;width:100%;height:100%}
+  .site-intro-backdrop{
+    background:radial-gradient(ellipse at 50% 50%,var(--stage-glow),transparent 55%),var(--bg);
+  }
+  .site-intro img{
+    position:absolute;
+    top:50%;
+    left:50%;
+    width:min(490px,65vw,58vh);
+    height:auto;
+    opacity:0;
+    transform:translate(-50%,-50%);
+  }
+  .has-site-intro .stage-logo img{animation:site-intro-show-logo 2.5s step-end both}
+  @keyframes site-intro-fallback{to{visibility:hidden}}
+  @keyframes site-intro-show-logo{from{visibility:hidden}to{visibility:visible}}
+}
 .stage-tracks{max-width:850px;margin-top:26px}
 .stage-track{position:relative}
 .track-art canvas{position:absolute;left:50%;top:50%;width:400px;height:320px;transform:translate(-50%,-50%);pointer-events:none}

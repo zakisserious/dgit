@@ -606,6 +606,32 @@ function animateTrackSymbols(links) {
   restart();
 }
 
+function enableStageLogoTilt(image) {
+  const logo = image.closest('.stage-logo');
+  const artwork = image.parentElement;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const hover = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+
+  function resetTilt() {
+    artwork.style.removeProperty('--logo-tilt-x');
+    artwork.style.removeProperty('--logo-tilt-y');
+  }
+
+  logo.addEventListener('pointermove', event => {
+    if (!motion.matches || !hover.matches || event.pointerType !== 'mouse') return;
+    if (document.documentElement.classList.contains('has-site-intro')) return;
+    const {left, top, width, height} = logo.getBoundingClientRect();
+    const x = (event.clientX - left) / width - 0.5;
+    const y = (event.clientY - top) / height - 0.5;
+    artwork.style.setProperty('--logo-tilt-x', `${-24 * y}deg`);
+    artwork.style.setProperty('--logo-tilt-y', `${28 * x}deg`);
+  });
+  logo.addEventListener('pointerleave', resetTilt);
+  logo.addEventListener('pointercancel', resetTilt);
+  motion.addEventListener('change', resetTilt);
+  hover.addEventListener('change', resetTilt);
+}
+
 if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
@@ -616,7 +642,10 @@ if (page === 'index') {
   const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
   const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="400" height="320"></canvas></span>';
-  main.innerHTML = `<section class="home-stage"><div class="stage-heading reveal"><img class="stage-logo" src="dgit-logo-transparent.png" alt="" width="1517" height="1037"><h1>DGIT</h1></div><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap"><section class="section studio-intro" id="how" data-reveal><p class="eyebrow">How DGIT works</p><h2>Practice on real work. Write better prompts, verify the answers, and protect sensitive information.</h2>${button('practice.html','Try the practice lab &#8599;')}</section><section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  main.innerHTML = `<section class="home-stage"><div class="stage-heading"><div class="stage-logo"><div class="stage-logo-art"><img src="dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div><h1>DGIT</h1></div><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap"><section class="section studio-intro" id="how" data-reveal><p class="eyebrow">How DGIT works</p><h2>Practice on real work. Write better prompts, verify the answers, and protect sensitive information.</h2>${button('practice.html','Try the practice lab &#8599;')}</section><section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  const logo = main.querySelector('.stage-logo img');
+  enableStageLogoTilt(logo);
+  window.playSiteIntro?.(logo);
   const caption = document.querySelector('#stage-caption');
   const defaultCaption = caption.textContent;
   let captionMotion;

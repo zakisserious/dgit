@@ -1,13 +1,28 @@
 const courseNumber = Number(query.get('id'));
-const courseIndex = Number.isInteger(courseNumber) && curriculum[courseNumber - 1] ? courseNumber - 1 : 0;
-const [courseTitle, courseDescription, projectTitle] = curriculum[courseIndex];
+const course = courseCatalog.find(item => item.id === courseNumber) ?? courseCatalog[0];
+const courseIndex = course.id - 1;
 const lessons = courseLessons[courseIndex];
 const guide = courseGuide.courses[courseIndex];
-state.courseModuleProgress ??= {};
-const passed = state.courseModuleProgress[courseIndex] ??= [];
-let selected = lessons.findIndex((_, i) => !passed.includes(i));
-if (selected < 0) selected = lessons.length;
-document.title = courseTitle + ' | DGIT';
+const catalogLink = button('tracks.html#course-' + course.id, 'Back to the curriculum');
+let passed;
+let selected;
+document.title = course.title + ' | DGIT';
+
+function renderCoursePreview() {
+  main.innerHTML = pageShell(`${catalogLink}
+    <div class="course-title">${intro('Course outline · ' + course.level, course.title, course.description)}</div>
+    <section class="panel" aria-labelledby="module-heading">
+      <h2 id="module-heading">Modules</h2>
+      <ol class="course-preview-modules">${course.modules.map(module => `
+        <li><h3>${module.title}</h3><p>${module.topics}</p>
+        ${module.tools ? `<p class="muted">Tools and examples · ${module.tools}</p>` : ''}</li>`).join('')}
+      </ol>
+    </section>
+    <section class="panel" aria-labelledby="project-heading">
+      <h2 id="project-heading">Final project</h2>
+      <p>${course.project}</p>
+    </section>`);
+}
 
 function renderCourse(moveFocus = false) {
   const lesson = lessons[selected];
@@ -16,7 +31,7 @@ function renderCourse(moveFocus = false) {
     const available = i === 0 || passed.includes(i - 1);
     const current = selected === i ? 'aria-current="step"' : '';
     const status = passed.includes(i) ? 'Complete' : available ? 'Available' : 'Locked';
-    return `<li><button class="course-step" data-step="${i}" ${available ? '' : 'disabled'} ${current}><span>${title}</span><small>${status}</small></button></li>`;
+    return `<li><button class="btn course-step" type="button" data-step="${i}" ${available ? '' : 'disabled'} ${current}><span>${title}</span><small>${status}</small></button></li>`;
   }).join('');
 
   const content = lesson ? `
@@ -36,16 +51,16 @@ function renderCourse(moveFocus = false) {
     </form>` : `
     <p class="eyebrow">All understanding checks complete</p>
     <h2 id="lesson-heading" tabindex="-1">Final project</h2>
-    <p><strong>${projectTitle}</strong></p>
+    <p><strong>${course.projectTitle}</strong></p>
     <div class="guide-content">${guide.project}</div>
-    ${button('tracks.html#course-'+(courseIndex + 1), 'Back to the curriculum')}`;
+    ${catalogLink}`;
 
-  main.innerHTML = pageShell(`${button('tracks.html#course-'+(courseIndex + 1), 'Back to the curriculum')}
-    <div class="course-title">${intro('Self-paced course', courseTitle, courseDescription)}</div>
+  main.innerHTML = pageShell(`${catalogLink}
+    <div class="course-title">${intro('Self-paced course · ' + course.level, course.title, course.description)}</div>
     <div class="course-layout">
       <nav class="panel course-outline" aria-label="Course outline">
         <h2>Course outline</h2>
-        <progress value="${passed.length}" max="${lessons.length}" aria-label="Understanding checks completed"></progress>
+        ${progressBar('Understanding checks completed', passed.length, lessons.length)}
         <p id="course-progress" class="muted">${passed.length} of ${lessons.length} checks complete</p>
         <ol>${outline}</ol>
       </nav>
@@ -90,4 +105,12 @@ function renderCourse(moveFocus = false) {
   next.onclick = () => { selected++; renderCourse(true); };
 }
 
-renderCourse();
+if (course.format === 'self-paced') {
+  state.courseModuleProgress ??= {};
+  passed = state.courseModuleProgress[courseIndex] ??= [];
+  selected = lessons.findIndex((_, i) => !passed.includes(i));
+  if (selected < 0) selected = lessons.length;
+  renderCourse();
+} else {
+  renderCoursePreview();
+}

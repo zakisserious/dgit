@@ -105,3 +105,6 @@ dialog[open]::backdrop{animation:veil-enter .3s ease both}
 .guide-panel summary{cursor:pointer;font-weight:700}
 .guide-panel[open] summary{margin-bottom:14px}
 .guide-resources{max-width:900px;margin-left:auto}
+
+#email-sign-in input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin:6px 0 10px}
+.profile-form input:not([type=radio]){width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:6px}.profile-form>*+*{margin-top:12px}.avatar-picker{display:flex;flex-wrap:wrap;gap:8px}.avatar-picker label{padding:0}.avatar-picker input{position:absolute;opacity:0}.avatar-picker span[aria-hidden]{display:grid;place-items:center;width:46px;height:46px;font-size:26px;border:2px solid var(--line);border-radius:14px;cursor:pointer}.avatar-picker input:checked+span{border-color:#728bff;background:var(--bg)}.avatar-picker input:focus-visible+span{outline:3px solid #728bff;outline-offset:2px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

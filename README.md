@@ -48,6 +48,8 @@ supabase db push --remote --yes
 
 **Auth settings:** edit `supabase/config.jsonc`, then run `supabase config push --yes`. This overwrites the project's dashboard settings.
 
+**Two-step login for users** (authenticator apps) is off, because the site has no screen for it yet. If you build one, set `enroll_enabled` and `verify_enabled` to `true` under `auth.mfa.totp` in `supabase/config.jsonc` and push the config.
+
 **Secrets:** Google sign-in reads `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` from `supabase/.env`. That file is git-ignored; never commit it or put the Supabase secret key in the site.
 
 **Your own copy:** to run the database locally instead (needs Docker), run `supabase start`, then `supabase db reset` to apply the migrations and `seed.sql`.

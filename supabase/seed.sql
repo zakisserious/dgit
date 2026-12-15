@@ -1,0 +1,46 @@
+-- Generated from app.js (roles, curriculum) and course-lessons.js.
+-- Role lessons award 20 XP (Lesson 1 decision). Course checks award 0 XP, matching course.js today.
+
+insert into public.tracks (id, kind, name, status, position) values
+  ('marketing', 'role', 'Marketing', 'live', 0),
+  ('finance', 'role', 'Finance', 'live', 1),
+  ('project', 'role', 'Project Management', 'live', 2),
+  ('sales', 'role', 'Sales', 'coming_soon', 3),
+  ('hr', 'role', 'HR', 'coming_soon', 4),
+  ('course-1', 'course', 'AI Fundamentals & Responsible Use', 'live', 5),
+  ('course-2', 'course', 'Prompt Engineering & Communicating with AI', 'live', 6),
+  ('course-3', 'course', 'AI for Everyday Productivity', 'live', 7),
+  ('course-4', 'course', 'AI Research & Document Intelligence', 'live', 8);
+
+insert into public.lessons (id, track_id, position, title, xp_reward) values
+  ('marketing-1', 'marketing', 0, 'Campaign briefs', 20),
+  ('marketing-2', 'marketing', 1, 'Customer insights', 20),
+  ('marketing-3', 'marketing', 2, 'Copy review', 20),
+  ('finance-1', 'finance', 0, 'Variance analysis', 20),
+  ('finance-2', 'finance', 1, 'Reporting summaries', 20),
+  ('finance-3', 'finance', 2, 'Source checks', 20),
+  ('project-1', 'project', 0, 'Action logs', 20),
+  ('project-2', 'project', 1, 'Status updates', 20),
+  ('project-3', 'project', 2, 'Risk registers', 20),
+  ('course-1-1', 'course-1', 0, 'Introduction to AI', 0),
+  ('course-1-2', 'course-1', 1, 'How AI Works', 0),
+  ('course-1-3', 'course-1', 2, 'Capabilities and Limitations', 0),
+  ('course-1-4', 'course-1', 3, 'AI Safety, Privacy and Responsible Use', 0),
+  ('course-1-5', 'course-1', 4, 'AI Ecosystem Introduction', 0),
+  ('course-2-1', 'course-2', 0, 'Prompting Basics', 0),
+  ('course-2-2', 'course-2', 1, 'Anatomy of an Effective Prompt', 0),
+  ('course-2-3', 'course-2', 2, 'Advanced Prompting Techniques', 0),
+  ('course-2-4', 'course-2', 3, 'Prompting Across Applications', 0),
+  ('course-2-5', 'course-2', 4, 'Prompt Discovery and Evaluation', 0),
+  ('course-2-6', 'course-2', 5, 'Reusable Prompt Systems', 0),
+  ('course-3-1', 'course-3', 0, 'Your AI Personal Assistant', 0),
+  ('course-3-2', 'course-3', 1, 'Communication and Office Work', 0),
+  ('course-3-3', 'course-3', 2, 'Planning and Organisation', 0),
+  ('course-3-4', 'course-3', 3, 'Everyday Problem-Solving', 0),
+  ('course-3-5', 'course-3', 4, 'Specialised Productivity Tools', 0),
+  ('course-3-6', 'course-3', 5, 'Measuring Productivity', 0),
+  ('course-4-1', 'course-4', 0, 'AI-Powered Research', 0),
+  ('course-4-2', 'course-4', 1, 'Academic and Scientific Research', 0),
+  ('course-4-3', 'course-4', 2, 'Documents and Files', 0),
+  ('course-4-4', 'course-4', 3, 'AI Data Analysis', 0),
+  ('course-4-5', 'course-4', 4, 'Knowledge Management and Extraction', 0);

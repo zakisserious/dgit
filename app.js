@@ -188,7 +188,7 @@ const getRole = key => Object.hasOwn(roles,key) ? key : 'marketing';
 const roleKey = getRole(query.get('role') || state.role);
 const role = roles[roleKey];
 const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''}" href="${url}">${text}</a>`;
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="dgit-logo-transparent.png" alt="" width="32" height="26">DGIT</a>';
+const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT</span></span></a>';
 const dockTabs = [
   { page: 'index', label: 'Home', icon: 'M3 10 12 3l9 7v10h-6v-6H9v6H3z' },
   { page: 'tracks', label: 'Tracks', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z' },
@@ -209,6 +209,7 @@ const footerContent = `<div class="wrap foot">${brand}<p>Practical AI skills for
 const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 document.body.classList.toggle('dark',state.dark === true);
+setDgitWordmark();
 footer.innerHTML = footerContent;
 renderDock();
 if (isLearnerPage) {
@@ -606,6 +607,109 @@ function animateTrackSymbols(links) {
   restart();
 }
 
+function setDgitWordmark() {
+  if (!CSS.supports('mask-image', 'url("wordmark.png")')) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1920;
+  canvas.height = 312;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  // Letterforms share a vertical grid, with stepped shoulders and offset cuts.
+  const letters = [
+    [ // D
+      [0, 0, 2.5, 12], [2.5, 0, 5.3, 1.7], [7.8, 0.8, 2.2, 2.6],
+      [10, 2.6, 2.2, 6.8], [7.8, 8.6, 2.2, 2.6], [2.5, 10.3, 5.3, 1.7]
+    ],
+    [ // G
+      [18.5, 0, 8.2, 1.7], [16.3, 1, 2.2, 2.4], [14.3, 2.6, 2.3, 6.8],
+      [16.3, 8.6, 2.2, 2.4], [18.5, 10.3, 5.9, 1.7], [24.4, 6.3, 2.3, 4.9],
+      [21.3, 5.5, 5.4, 1.7]
+    ],
+    [ // I
+      [29.1, 0, 4.9, 1.7], [30.5, 1.7, 2.1, 4.6],
+      [30.5, 6.9, 2.1, 3.4], [29.1, 10.3, 4.9, 1.7]
+    ],
+    [ // T
+      [36, 0, 12, 1.7], [40.1, 1.7, 3.8, 2.1],
+      [40.9, 3.8, 2.3, 8.2]
+    ]
+  ];
+  context.scale(40, 26);
+  letters.forEach(strokes => strokes.forEach(stroke => context.fillRect(...stroke)));
+
+  const root = document.documentElement;
+  root.style.setProperty('--wordmark-mask', `url("${canvas.toDataURL()}")`);
+  root.classList.add('has-dgit-wordmark');
+}
+
+const techTracks = [
+  {
+    slug: 'python-ai', title: 'Python for AI and Data Science',
+    outcome: 'Build a data tool and automate a task with Python.',
+    topics: 'Python, data analysis, AI-assisted coding, APIs, and automation.',
+    project: 'Build a small app that reads a CSV, answers questions about the data, and exports a summary you can verify against the source.'
+  },
+  {
+    slug: 'web-development', title: 'Web Development',
+    outcome: 'Publish a website people can use and share.',
+    topics: 'HTML, CSS, JavaScript, React, and deployment.',
+    project: 'Build a responsive event site with a schedule and an interactive filter. Deploy it and check it on a phone.'
+  },
+  {
+    slug: 'mobile-apps', title: 'Mobile App Development',
+    outcome: 'Build an app you can try on your phone.',
+    topics: 'React Native, device APIs, and App Store and Google Play release workflows.',
+    project: 'Build a habit tracker with a home screen, a daily check-in, and local progress that survives restarting the app.'
+  },
+  {
+    slug: 'game-development', title: 'Game Development',
+    outcome: 'Build a game you can share with friends.',
+    topics: 'Game loops, physics, level design, sound, and multiplayer concepts.',
+    project: 'Build a one-level arcade game with a clear goal, a scoring system, and a restart button. Ask someone to play it and revise one part from their feedback.'
+  },
+  {
+    slug: 'electronics-robotics', title: 'Electronics & Robotics',
+    outcome: 'Build a device that responds to its surroundings.',
+    topics: 'Arduino, Raspberry Pi, sensors, motors, and embedded code.',
+    project: 'Build a tabletop rover that uses a distance sensor to stop before it reaches an obstacle.'
+  },
+  {
+    slug: '3d-modelling', title: '3D Modelling & Printing',
+    outcome: 'Design and print a part you can hold and use.',
+    topics: 'Tinkercad, Fusion 360, slicing, FDM printing, and geometry.',
+    project: 'Measure a cable and model a clip for it. Slice and print a test piece, then adjust the fit in the model.'
+  }
+];
+
+function homeLearningSections() {
+  return `<section class="section studio-intro" id="how" aria-labelledby="how-heading">
+    <div class="method-copy">
+      <h2 id="how-heading">How DGIT works</h2>
+      <p class="method-lead">Learn AI by doing the work.</p>
+      <p>Build a playbook around the work you do, then practice in short sessions you can fit into your day.</p>
+    </div>
+    <ol class="method-steps">
+      <li><a href="start.html"><div><h3>Find your starting point</h3><p>Choose your role, AI comfort level, and daily goal.</p></div><span aria-hidden="true">&#8599;</span></a></li>
+      <li><a href="practice.html"><div><h3>Practice with feedback</h3><p>Try realistic tasks, improve your prompts, and check AI outputs.</p></div><span aria-hidden="true">&#8599;</span></a></li>
+      <li><a href="learn.html"><div><h3>See your progress</h3><p>Complete chapters and see what’s next on your skill map.</p></div><span aria-hidden="true">&#8599;</span></a></li>
+    </ol>
+  </section>
+  <section class="section tech-tracks" id="tech-tracks" aria-labelledby="tech-tracks-heading">
+    <h2 id="tech-tracks-heading">Tech tracks</h2>
+    <p class="muted">Find a project you’d like to build and explore the tools you’ll need.</p>
+    <div class="tech-track-grid accent-card-grid">
+      ${techTracks.map(({slug, title, outcome, topics}) => `<a class="tech-track-card" href="tracks.html?tech=${slug}" aria-labelledby="tech-${slug}">
+        <h3 id="tech-${slug}">${title}</h3>
+        <p class="tech-track-outcome">${outcome}</p>
+        <p class="tech-track-topics">${topics}</p>
+        <span class="tech-track-action">Explore track <span aria-hidden="true">&#8599;</span></span>
+      </a>`).join('')}
+    </div>
+  </section>`;
+}
+
 function enableStageLogoTilt(image) {
   const logo = image.closest('.stage-logo');
   const artwork = image.parentElement;
@@ -635,15 +739,22 @@ function enableStageLogoTilt(image) {
 if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
-  top.className = 'wrap home-header';
-  top.innerHTML = '<span></span>';
-  top.append(theme);
+  top.className = 'home-header';
+  top.innerHTML = `<div class="stage-logo"><div class="stage-logo-art"><img src="dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div>
+    <div class="home-controls">
+      <button class="btn binary-toggle" type="button" aria-label="Pause background animation" title="Pause background animation" hidden>
+        <span data-binary-icon="pause">${icon('M9 5v14m6-14v14')}</span>
+        <span data-binary-icon="play" hidden>${icon('M8 5l11 7-11 7z')}</span>
+      </button>
+    </div>`;
+  top.querySelector('.home-controls').append(theme);
   header.replaceChildren(top);
+  window.startBinaryBackground?.(document.querySelector('.binary-background'), top.querySelector('.binary-toggle'), theme);
   const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
   const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="400" height="320"></canvas></span>';
-  main.innerHTML = `<section class="home-stage"><div class="stage-heading"><div class="stage-logo"><div class="stage-logo-art"><img src="dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div><h1>DGIT</h1></div><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap"><section class="section studio-intro" id="how" data-reveal><p class="eyebrow">How DGIT works</p><h2>Practice on real work. Write better prompts, verify the answers, and protect sensitive information.</h2>${button('practice.html','Try the practice lab &#8599;')}</section><section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
-  const logo = main.querySelector('.stage-logo img');
+  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT</span></h1><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap">${homeLearningSections()}<section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  const logo = top.querySelector('.stage-logo img');
   enableStageLogoTilt(logo);
   window.playSiteIntro?.(logo);
   const caption = document.querySelector('#stage-caption');
@@ -668,15 +779,25 @@ if (page === 'index') {
   animateTrackSymbols(main.querySelectorAll('[data-symbol]'));
 }
 if (page === 'tracks') {
-  main.innerHTML = pageShell(`${intro('Learning tracks','AI for your field','Pick a track to practice the tasks you already work on.')}<div class="grid">${roleCards()}</div><section class="section curriculum" id="curriculum">
+  const techTrack = techTracks.find(track => track.slug === query.get('tech'));
+  if (techTrack) {
+    const {title, outcome, topics, project} = techTrack;
+    document.title = `${title} • DGIT`;
+    main.innerHTML = pageShell(`<a class="btn tech-track-back" href="index.html#tech-tracks">&#8592; All tech tracks</a>
+      ${intro('Tech track', title, outcome)}
+      <section class="panel" aria-labelledby="starter-project"><h2 id="starter-project">Starter project</h2><p>${project}</p></section>
+      <section class="panel" aria-labelledby="track-topics"><h2 id="track-topics">Tools and topics</h2><p>${topics}</p></section>`, true);
+  } else {
+    main.innerHTML = pageShell(`${intro('Learning tracks','AI for your field','Pick a track to practice the tasks you already work on.')}<div class="grid accent-card-grid role-card-grid">${roleCards()}</div><section class="section curriculum" id="curriculum">
       <h2>Course curriculum</h2>
-      <div class="grid curriculum-grid">${courseCatalog.map(course => `<article class="card" id="course-${course.id}">
+      <div class="grid curriculum-grid accent-card-grid">${courseCatalog.map(course => `<article class="card" id="course-${course.id}">
         <p class="eyebrow">${course.level} &middot; ${course.modules.length} modules</p>
         <h3>${course.title}</h3><p>${course.description}</p>
         ${course.projectTitle ? `<p><strong>Final project</strong> &middot; ${course.projectTitle}</p>` : ''}
         ${button('course.html?id=' + course.id, course.format === 'self-paced' ? 'Open course' : 'View outline', course.format === 'self-paced')}
       </article>`).join('')}</div>
     </section>`);
+  }
 }
 if (page === 'start') {
   main.innerHTML = pageShell(`${intro('Get started','Build your AI playbook','Choose your role, tell us how often you use AI, and set a daily target.')}
@@ -720,6 +841,73 @@ function openSheet(title, content, returnFocus) {
   if (!dialog.open) dialog.showModal();
   dialog.querySelector('#sheet-title').focus();
 }
+
+function openFirstLessonReward(returnFocus, preview) {
+  openSheet('You earned 20 XP!', `<p class="eyebrow">First lesson complete</p>
+    <p>Your XP and streak are saved in this browser.</p>
+    ${preview ? `<div class="reward-signup">
+      <p class="eyebrow">Sign-up preview</p>
+      <h3>Save your XP and streak</h3>
+      <fieldset class="reward-signup-options">
+        <legend class="sr-only">Choose a sign-up method</legend>
+        <button class="btn primary" id="reward-google" type="button">Continue with Google</button>
+        <button class="btn" id="reward-email-toggle" type="button" aria-expanded="false" aria-controls="reward-email-form">Continue with email</button>
+        <form id="reward-email-form" hidden>
+          <label for="reward-email">Email address</label>
+          <input id="reward-email" type="email" name="email" autocomplete="email" placeholder="name@example.com" required>
+          <button class="btn primary" type="submit">Continue</button>
+        </form>
+      </fieldset>
+      <p class="reward-signup-status" role="status"></p>
+    </div>` : ''}
+    <form method="dialog"><button class="btn ${preview ? '' : 'primary'}" id="reward-guest" type="submit">Continue as guest</button></form>`, returnFocus);
+
+  if (!preview) return;
+
+  const panel = dialog.querySelector('.reward-signup');
+  const options = panel.querySelector('fieldset');
+  const google = panel.querySelector('#reward-google');
+  const emailToggle = panel.querySelector('#reward-email-toggle');
+  const emailForm = panel.querySelector('#reward-email-form');
+  const status = panel.querySelector('[role="status"]');
+  let failNext = preview === 'error';
+
+  emailToggle.onclick = () => {
+    emailForm.hidden = !emailForm.hidden;
+    emailToggle.setAttribute('aria-expanded', String(!emailForm.hidden));
+    if (!emailForm.hidden) emailForm.elements.email.focus();
+  };
+
+  async function simulateSignup(method, trigger) {
+    if (options.disabled) return;
+    options.disabled = true;
+    options.setAttribute('aria-busy', 'true');
+    status.textContent = method === 'Google' ? 'Connecting to Google…' : 'Checking your email…';
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (!panel.isConnected || !dialog.open) return;
+
+    options.removeAttribute('aria-busy');
+    options.disabled = false;
+    if (failNext) {
+      failNext = false;
+      status.textContent = 'Sign-up couldn’t finish. Try again or continue as a guest.';
+      trigger.focus();
+      return;
+    }
+
+    emailForm.reset();
+    options.hidden = true;
+    status.textContent = `${method} sign-up preview complete. Your progress stays in this browser.`;
+    dialog.querySelector('#reward-guest').focus();
+  }
+
+  google.onclick = () => simulateSignup('Google', google);
+  emailForm.onsubmit = event => {
+    event.preventDefault();
+    simulateSignup('Email', event.submitter ?? emailForm.querySelector('button'));
+  };
+}
+
 function dayKey(date) {
   return [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
 }
@@ -838,7 +1026,7 @@ function showLesson(index, opener) {
         renderLearn();
         sheetReturnFocus = main.querySelector('.current [data-lesson]') ?? main.querySelector(`[data-lesson="${index}"]`);
         if (state.xp === 20) {
-          openSheet('You earned 20 XP!', '<p class="eyebrow">First lesson complete</p><p>Your XP and streak are saved in this browser. You can continue with the next chapter whenever you’re ready.</p><form method="dialog"><button class="btn primary" type="submit">Keep learning</button></form>', sheetReturnFocus);
+          openFirstLessonReward(sheetReturnFocus);
           return;
         }
       }
@@ -846,7 +1034,14 @@ function showLesson(index, opener) {
     };
   };
 }
-if (page==='learn') renderLearn();
+if (page === 'learn') {
+  renderLearn();
+  const signupPreview = query.get('signup-preview');
+  if (signupPreview === 'success' || signupPreview === 'error') {
+    const lesson = main.querySelector('.current [data-lesson]') ?? main.querySelector('[data-lesson]');
+    openFirstLessonReward(lesson, signupPreview);
+  }
+}
 if (page === 'leaderboard') {
   main.innerHTML = pageShell(`
     <h1>Leaderboard</h1>

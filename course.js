@@ -1,5 +1,6 @@
 const courseNumber = Number(query.get('id'));
-const course = courseCatalog.find(item => item.id === courseNumber) ?? courseCatalog[0];
+const requestedCourse = courseCatalog.find(item => item.id === courseNumber);
+const course = requestedCourse ?? courseCatalog[0];
 const courseIndex = course.id - 1;
 const lessons = courseLessons[courseIndex];
 const guide = courseGuide.courses[courseIndex];
@@ -7,6 +8,37 @@ const catalogLink = button('tracks.html#course-' + course.id, 'Back to the curri
 let passed;
 let selected;
 document.title = course.title + ' | DGIT';
+
+function renderCourseCertificate() {
+  const historyLink = button('progression.html', 'Back to course progression');
+  if (!requestedCourse) {
+    main.innerHTML = pageShell(`<h1>Certificate unavailable</h1><p class="lede">Choose a completed course from your course progression.</p>${historyLink}`, true);
+    return;
+  }
+
+  const progress = getCourseProgress(course);
+  const courseLink = button('course.html?id=' + course.id, 'Open course');
+  if (!courseIsComplete(course, progress)) {
+    main.innerHTML = pageShell(`<h1>Certificate unavailable</h1><p class="lede">${course.title}</p>
+      <p>Certificates unlock when all understanding checks in a self-paced course are complete.</p>
+      <div class="actions certificate-actions">${courseLink}${historyLink}</div>`, true);
+    return;
+  }
+
+  document.title = 'Certificate of completion | ' + course.title + ' | DGIT';
+  document.body.classList.add('printing-certificate');
+  main.innerHTML = pageShell(`<div class="actions certificate-actions">${historyLink}${courseLink}
+      <button type="button" class="btn primary" id="print-certificate">Print certificate</button></div>
+    <article class="course-certificate" aria-labelledby="certificate-heading">
+      <img src="dgit-logo-transparent.png" alt="" width="84" height="57">
+      <p class="eyebrow">DGIT</p>
+      <h1 id="certificate-heading">Certificate of completion</h1>
+      <h2>${course.title}</h2>
+      <p>All ${progress.checks.length} understanding checks passed.</p>
+      ${progress.completedAt ? `<p>Completed ${courseCompletionDate(progress.completedAt)}</p>` : ''}
+    </article>`, true);
+  main.querySelector('#print-certificate').onclick = () => window.print();
+}
 
 function renderCoursePreview() {
   main.innerHTML = pageShell(`${catalogLink}
@@ -53,7 +85,8 @@ function renderCourse(moveFocus = false) {
     <h2 id="lesson-heading" tabindex="-1">Final project</h2>
     <p><strong>${course.projectTitle}</strong></p>
     <div class="guide-content">${guide.project}</div>
-    ${catalogLink}`;
+    <div class="actions">${button('course.html?id=' + course.id + '&amp;certificate=1', 'View certificate', true)}
+      ${button('progression.html', 'View course progression')}</div>`;
 
   main.innerHTML = pageShell(`${catalogLink}
     <div class="course-title">${intro('Self-paced course · ' + course.level, course.title, course.description)}</div>
@@ -72,9 +105,12 @@ function renderCourse(moveFocus = false) {
       <details class="guide-panel"><summary>About the teaching guide</summary><div class="guide-content">${courseGuide.intro}</div></details>
     </section>`);
 
-  main.querySelectorAll('[data-step]:enabled').forEach(control => {
-    control.onclick = () => { selected = Number(control.dataset.step); renderCourse(true); };
-  });
+  main.querySelector('.course-outline').onclick = event => {
+    const control = event.target.closest('[data-step]:enabled');
+    if (!control) return;
+    selected = Number(control.dataset.step);
+    renderCourse(true);
+  };
   if (moveFocus) main.querySelector('#lesson-heading').focus();
   if (!lesson) return;
 
@@ -90,14 +126,15 @@ function renderCourse(moveFocus = false) {
       return;
     }
     if (!passed.includes(selected)) {
-      passed.push(selected);
-      save();
+      passed = recordCourseCheck(course, selected).checks;
       main.querySelector('progress').value = passed.length;
       main.querySelector('#course-progress').textContent = passed.length + ' of ' + lessons.length + ' checks complete';
-      main.querySelector('[data-step="' + selected + '"] small').textContent = 'Complete';
-      const nextStep = main.querySelector('[data-step="' + (selected + 1) + '"]');
-      nextStep.disabled = false;
-      nextStep.querySelector('small').textContent = 'Available';
+      main.querySelectorAll('[data-step]').forEach(control => {
+        const step = Number(control.dataset.step);
+        const available = step === 0 || passed.includes(step - 1);
+        control.disabled = !available;
+        control.querySelector('small').textContent = passed.includes(step) ? 'Complete' : available ? 'Available' : 'Locked';
+      });
     }
     feedback.textContent = 'Correct. ' + lesson.feedback;
     next.disabled = false;
@@ -105,9 +142,10 @@ function renderCourse(moveFocus = false) {
   next.onclick = () => { selected++; renderCourse(true); };
 }
 
-if (course.format === 'self-paced') {
-  state.courseModuleProgress ??= {};
-  passed = state.courseModuleProgress[courseIndex] ??= [];
+if (query.get('certificate') === '1') {
+  renderCourseCertificate();
+} else if (course.format === 'self-paced') {
+  passed = getCourseProgress(course).checks;
   selected = lessons.findIndex((_, i) => !passed.includes(i));
   if (selected < 0) selected = lessons.length;
   renderCourse();

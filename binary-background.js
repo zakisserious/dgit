@@ -64,7 +64,7 @@
       const style = getComputedStyle(document.body);
       const palette = ['--binary-primary', '--binary-secondary'].map(name => style.getPropertyValue(name).trim());
       stripContext.clearRect(0, 0, strips.width, strips.height);
-      stripContext.font = `600 ${fontSize}px ui-monospace, Consolas, monospace`;
+      stripContext.font = `600 ${fontSize}px ${style.getPropertyValue('--heading-font').trim()}`;
       stripContext.textAlign = 'center';
       stripContext.textBaseline = 'middle';
       lengths.forEach((length, row) => {
@@ -129,15 +129,17 @@
       playIcon.hidden = !paused;
       updatePlayback();
     });
-    theme.addEventListener('click', () => {
+    function refreshStrips() {
       prepareStrips();
       if (!forcedColors.matches && !document.hidden) paint();
-    });
+    }
+    theme.addEventListener('click', refreshStrips);
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', respondToScroll, {passive: true});
     document.addEventListener('visibilitychange', updatePlayback);
     reducedMotion.addEventListener('change', updatePlayback);
     forcedColors.addEventListener('change', resize);
     resize();
+    document.fonts?.load('16px "DGIT Pixel"', '01').then(refreshStrips, () => {});
   };
 })();

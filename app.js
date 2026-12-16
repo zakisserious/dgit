@@ -180,6 +180,42 @@ const getComfortLevel = value => typeof value === 'string' && Object.hasOwn(comf
 let state = {...initial};
 try { state = {...initial,...JSON.parse(localStorage.getItem('dgit-playbook'))}; } catch {}
 function save() { try { localStorage.setItem('dgit-playbook',JSON.stringify(state)); } catch {} }
+
+const currentCourseProgress = new Map();
+function getCourseProgress(course) {
+  const current = currentCourseProgress.get(course.id);
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(`dgit-course-progress-${course.id}`)); } catch {}
+
+  const legacy = state.courseModuleProgress?.[course.id - 1];
+  const oldChecks = Array.isArray(legacy) ? legacy : [];
+  const savedChecks = Array.isArray(saved?.checks) ? saved.checks : [];
+  const checks = [...new Set([...oldChecks, ...savedChecks, ...(current?.checks ?? [])])].filter(index =>
+    Number.isInteger(index) && index >= 0 && index < course.modules.length);
+  const completedAt = saved?.completedAt ?? current?.completedAt;
+  const timestamp = typeof completedAt === 'string' ? Date.parse(completedAt) : NaN;
+  return {checks, completedAt: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null};
+}
+
+function courseIsComplete(course, progress) {
+  return course.format === 'self-paced' && course.modules.length > 0 && progress.checks.length === course.modules.length;
+}
+
+function recordCourseCheck(course, index) {
+  const progress = getCourseProgress(course);
+  if (!progress.checks.includes(index)) {
+    progress.checks.push(index);
+    if (courseIsComplete(course, progress)) progress.completedAt = new Date().toISOString();
+    currentCourseProgress.set(course.id, progress);
+    try { localStorage.setItem(`dgit-course-progress-${course.id}`, JSON.stringify(progress)); } catch {}
+  }
+  return progress;
+}
+
+function courseCompletionDate(completedAt) {
+  const label = new Intl.DateTimeFormat('en', {dateStyle: 'medium'}).format(new Date(completedAt));
+  return `<time datetime="${completedAt}">${label}</time>`;
+}
 const page = document.body.dataset.page;
 const query = new URLSearchParams(location.search);
 const main = document.querySelector('main');
@@ -197,10 +233,11 @@ const dockTabs = [
   { page: 'start', label: 'Get started', icon: 'M5 19 19 5M8 5h11v11' }
 ];
 const morePages = [
+  { page: 'progression', label: 'Course progression' },
   { page: 'leaderboard', label: 'Leaderboard' },
   { page: 'profile', label: 'Profile' }
 ];
-const isLearnerPage = ['learn', 'course', 'practice', 'leaderboard', 'profile'].includes(page);
+const isLearnerPage = ['learn', 'course', 'practice', 'progression', 'leaderboard', 'profile'].includes(page);
 const header = document.querySelector('header');
 const footer = document.querySelector('footer');
 const themeButton = `<button class="btn" id="theme" type="button" aria-label="Dark mode" aria-pressed="${state.dark === true}">◐</button>`;
@@ -386,238 +423,6 @@ function bindComparison() {
   renderPromptLetters(before, vaguePrompt);
   updateExample();
 }
-function applyParticleForces(dots) {
-  for (const dot of dots) {
-    dot.neighborX = dot.neighborY = 0;
-    dot.density = 0;
-  }
-  for (let i = 0; i < dots.length - 1; i++) {
-    const a = dots[i];
-    for (let j = i + 1; j < dots.length; j++) {
-      const b = dots[j];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const squared = dx * dx + dy * dy;
-      if (squared >= 24 * 24) continue;
-      const distance = Math.sqrt(squared);
-      const closeness = Math.max(0, 1 - distance / 12);
-      a.density += closeness;
-      b.density += closeness;
-      const spacing = a.radius + b.radius + 3;
-      const strength = distance < spacing
-        ? -85 * (spacing - distance)
-        : 18 * (distance - spacing) * (24 - distance) / 24;
-      const direction = distance > .001 ? Math.atan2(dy, dx) : a.phase;
-      const fx = Math.cos(direction) * strength;
-      const fy = Math.sin(direction) * strength;
-      a.neighborX += fx;
-      a.neighborY += fy;
-      b.neighborX -= fx;
-      b.neighborY -= fy;
-    }
-  }
-}
-
-function animateTrackSymbols(links, theme) {
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const width = 400;
-  const height = 320;
-  const idlePoses = [
-    [
-      [[0,0],[0,0],[0,0]], [[-26,0],[0,0],[26,0]],
-      [[-15,0],[0,0],[15,0]], [[-22,-6],[0,4],[22,9]]
-    ],
-    [
-      [[0,0],[0,0],[0,0],[0,0]], [[-13,-13],[13,-13],[-13,13],[13,13]],
-      [[0,-20],[20,0],[-20,0],[0,20]], [[-10,-8],[10,-8],[-10,8],[10,8]]
-    ],
-    [
-      [[0,0],[0,0],[0,0]], [[-25,9],[0,-12],[23,6]],
-      [[-19,-10],[0,6],[19,12]], [[-8,10],[0,0],[8,-10]]
-    ]
-  ];
-  const shapes = Array.from(links, (link, index) => {
-    const canvas = link.querySelector('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    canvas.width = width;
-    canvas.height = height;
-    const poses = idlePoses[index % idlePoses.length];
-    let seed = 2317 + index * 199;
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-
-    return {
-      link, canvas, ctx, index, poses, hover: false, focus: false, pointer: null,
-      orbitMix: 0, burstTime: 0, centerX: 0, centerY: 0,
-      dots: Array.from({length: 120}, (_, i) => {
-        const angle = random() * 2 * Math.PI;
-        const reach = Math.sqrt(random());
-        return {
-          lobe: i % poses[0].length,
-          homeX: Math.cos(angle) * reach * 11,
-          homeY: Math.sin(angle) * reach * 11,
-          cloudX: Math.cos(angle) * reach * 126,
-          cloudY: Math.sin(angle) * reach * 104,
-          radius: .65 + random() ** 2 * 2.5,
-          phase: random() * 2 * Math.PI,
-          ring: 27 + random() * 17,
-          size: 0,
-          spring: 13 + random() * 28,
-          x: 0, y: 0, vx: 0, vy: 0
-        };
-      })
-    };
-  }).filter(Boolean);
-  if (!shapes.length) return;
-
-  for (const shape of shapes) {
-    const {link} = shape;
-    link.addEventListener('pointerenter', event => { shape.hover = event.pointerType !== 'touch'; });
-    link.addEventListener('pointerleave', () => { shape.hover = false; });
-    link.addEventListener('focus', () => { shape.focus = link.matches(':focus-visible'); });
-    link.addEventListener('blur', () => { shape.focus = false; });
-  }
-
-  const stage = shapes[0].link.closest('.home-stage');
-  stage.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || motion.matches) return;
-    for (const shape of shapes) {
-      const rect = shape.canvas.getBoundingClientRect();
-      shape.pointer = {
-        x: (event.clientX - rect.left) * width / rect.width - width / 2,
-        y: (event.clientY - rect.top) * height / rect.height - height / 2
-      };
-    }
-  }, {passive: true});
-  const clearPointer = () => shapes.forEach(shape => { shape.pointer = null; });
-  stage.addEventListener('pointerleave', clearPointer);
-  stage.addEventListener('pointercancel', clearPointer);
-
-  let frame;
-  let last;
-  let time = 0;
-  let visible = true;
-  let color = getComputedStyle(shapes[0].link).color;
-  function paint(timestamp) {
-    const reduced = motion.matches;
-    const elapsed = last === undefined ? 0 : Math.max(0, Math.min((timestamp - last) / 1000, .04));
-    const steps = Math.max(1, Math.ceil(elapsed * 120));
-    const dt = elapsed / steps;
-    last = Math.max(last ?? timestamp, timestamp);
-    if (!reduced) time += elapsed;
-
-    for (const shape of shapes) {
-      const {ctx, index, poses, dots, hover, focus, pointer} = shape;
-      const open = !reduced && (hover || focus);
-      const formingRing = open && hover && pointer !== null;
-      shape.burstTime = formingRing ? Math.min(.56, shape.burstTime + elapsed) : 0;
-      const gather = formingRing && shape.burstTime >= .56;
-      shape.orbitMix += (Number(gather) - shape.orbitMix) * (1 - Math.exp(-elapsed * 3.3));
-      const follow = 1 - Math.exp(-elapsed * 11);
-      shape.centerX += ((pointer?.x ?? 0) - shape.centerX) * follow;
-      shape.centerY += ((pointer?.y ?? 0) - shape.centerY) * follow;
-      const rotation = time * (index === 1 ? -.9 : .75) + index * 1.1;
-      const beat = reduced ? 0 : time * (1.65 + index * .13) + index * .47;
-      const poseIndex = Math.floor(beat) % poses.length;
-      const poseMix = (1 - Math.cos((beat % 1) * Math.PI)) / 2;
-      const pose = poses[poseIndex].map(([x,y], i) => {
-        const [nextX,nextY] = poses[(poseIndex + 1) % poses.length][i];
-        return [x + (nextX - x) * poseMix,y + (nextY - y) * poseMix];
-      });
-      const interacting = !reduced && (open || dots.some(dot => Math.hypot(dot.x, dot.y) > 32));
-      if (interacting) applyParticleForces(dots);
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-
-      for (const [dotIndex, dot] of dots.entries()) {
-        const lobeAngle = rotation + dot.lobe * (index === 1 ? Math.PI : 2 * Math.PI / 3);
-        const [lobeX,lobeY] = pose[dot.lobe];
-        let x = lobeX + dot.homeX;
-        let y = lobeY + dot.homeY;
-        if (open) {
-          const orbit = time * .85 + dot.phase;
-          const cloudAngle = lobeAngle + .45 * Math.sin(time * 1.5 + dot.phase);
-          x = Math.cos(cloudAngle) * 45 + dot.cloudX + 17 * Math.cos(orbit);
-          y = Math.sin(cloudAngle) * 32 + dot.cloudY + 14 * Math.sin(orbit);
-          const cluster = dotIndex % 9;
-          const ringAngle = time * 1.45 + cluster * 2 * Math.PI / 9
-            + .13 * Math.sin(dot.phase + time * 2);
-          const ringRadius = dot.ring + 3 * Math.sin(time * 2.6 + dot.phase);
-          const mix = shape.orbitMix * (dotIndex % 7 === 0 ? .8 : 1);
-          x += (shape.centerX + Math.cos(ringAngle) * ringRadius - x) * mix;
-          y += (shape.centerY + Math.sin(ringAngle) * ringRadius - y) * mix;
-        }
-
-        if (reduced || !elapsed) {
-          dot.x = x;
-          dot.y = y;
-          dot.vx = dot.vy = 0;
-        } else {
-          const spring = open ? dot.spring : dot.spring * 2.8;
-          const friction = Math.exp(-Math.sqrt(spring) * (open ? 1.52 : 1.8) * dt);
-          const neighborWeight = interacting
-            ? Math.min(1, Math.max(0, Math.hypot(dot.x - lobeX, dot.y - lobeY) - 12) / 20)
-            : 0;
-          const neighborX = neighborWeight ? dot.neighborX * neighborWeight : 0;
-          const neighborY = neighborWeight ? dot.neighborY * neighborWeight : 0;
-          for (let step = 0; step < steps; step++) {
-            let ax = (x - dot.x) * spring + neighborX;
-            let ay = (y - dot.y) * spring + neighborY;
-            if (pointer && (open || Math.hypot(dot.x - lobeX, dot.y - lobeY) > 18)) {
-              const dx = dot.x - pointer.x;
-              const dy = dot.y - pointer.y;
-              const distance = Math.hypot(dx, dy);
-              const strength = 2200 * (1 - shape.orbitMix * .72) * Math.max(0, 1 - distance / 62) ** 2;
-              const direction = distance > .1 ? Math.atan2(dy, dx) : dot.phase;
-              ax += Math.cos(direction) * strength;
-              ay += Math.sin(direction) * strength;
-            }
-            dot.vx = (dot.vx + ax * dt) * friction;
-            dot.vy = (dot.vy + ay * dt) * friction;
-            dot.x += dot.vx * dt;
-            dot.y += dot.vy * dt;
-          }
-        }
-
-        const distance = Math.hypot(dot.x - lobeX, dot.y - lobeY);
-        const growth = interacting ? Math.min(3.2, Math.sqrt(dot.density) * 1.15) * shape.orbitMix : 0;
-        dot.size = reduced ? 0 : dot.size + (growth - dot.size) * (1 - Math.exp(-elapsed * 8));
-        const radius = dot.radius + 2.1 * Math.exp(-distance / 18) + dot.size;
-        ctx.moveTo(width / 2 + dot.x + radius, height / 2 + dot.y);
-        ctx.arc(width / 2 + dot.x, height / 2 + dot.y, radius, 0, 2 * Math.PI);
-      }
-      ctx.fill();
-    }
-
-    if (!reduced) frame = requestAnimationFrame(paint);
-  }
-
-  const restart = () => {
-    cancelAnimationFrame(frame);
-    last = undefined;
-    if (visible && !document.hidden) paint(performance.now());
-  };
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      restart();
-    });
-    observer.observe(shapes[0].link.closest('.stage-courses'));
-  }
-  theme.addEventListener('click', () => {
-    color = getComputedStyle(shapes[0].link).color;
-    restart();
-  });
-  document.addEventListener('visibilitychange', restart);
-  motion.addEventListener('change', restart);
-  restart();
-}
-
 function setDgitWordmark() {
   if (!CSS.supports('mask-image', 'url("wordmark.png")')) return;
 
@@ -763,7 +568,7 @@ if (page === 'index') {
   window.startBinaryBackground?.(document.querySelector('.binary-background'), top.querySelector('.binary-toggle'), theme);
   const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
-  const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="400" height="320"></canvas></span>';
+  const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="208" height="106"></canvas></span>';
   main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT</span></h1><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap">${homeLearningSections()}<section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
   const logo = top.querySelector('.stage-logo img');
   enableStageLogoTilt(logo);
@@ -787,7 +592,7 @@ if (page === 'index') {
     link.addEventListener('pointerleave',()=>{if (document.activeElement!==link) reset();});
     link.addEventListener('blur',()=>{if (!link.matches(':hover')) reset();});
   });
-  animateTrackSymbols(main.querySelectorAll('[data-symbol]'), theme);
+  window.animateCourseSymbols?.(main.querySelectorAll('[data-symbol]'), theme);
 }
 if (page === 'tracks') {
   const techTrack = techTracks.find(track => track.slug === query.get('tech'));
@@ -962,11 +767,74 @@ function buildPlaybook(track, comfortLevel) {
   return { difficulty, chapters: order.map(index => ({ ...modules[index], index })) };
 }
 
+function renderCourseProgression() {
+  const courses = courseCatalog.filter(course => course.format === 'self-paced');
+  const started = courses.map(course => ({course, progress: getCourseProgress(course)}))
+    .filter(({progress}) => progress.checks.length > 0);
+  const completed = started.filter(({course, progress}) => courseIsComplete(course, progress))
+    .sort((a, b) => (b.progress.completedAt ?? '').localeCompare(a.progress.completedAt ?? ''));
+  const inProgress = started.filter(({course, progress}) => !courseIsComplete(course, progress));
+  const tintedCourses = new Set(completed.map(({course}) => course.id).sort((a, b) => a - b)
+    .filter((_, index) => index % 3 !== 2));
+  const cardStyles = [
+    'completion-gold completion-lift completion-entry-editorial',
+    'completion-violet completion-tilt completion-entry-editorial',
+    'completion-lime completion-tilt',
+    'completion-orchid completion-lift'
+  ];
+
+  main.innerHTML = pageShell(`<section class="course-progression" aria-labelledby="course-progression-heading">
+    <div class="sectionline">
+      <div><h1 id="course-progression-heading">Course progression</h1>
+        <p class="muted">${completed.length} of ${courses.length} self-paced courses completed</p></div>
+      ${button('tracks.html#curriculum', 'Browse courses')}
+    </div>
+    ${inProgress.length ? `<section class="course-in-progress" aria-labelledby="in-progress-heading">
+      <h2 id="in-progress-heading">In progress</h2>
+      <ul class="course-resume-list" role="list">${inProgress.map(({course, progress}) => `<li>
+        <div><strong>${course.title}</strong><p class="muted">${progress.checks.length} of ${course.modules.length} checks complete</p></div>
+        ${button('course.html?id=' + course.id, 'Resume course')}</li>`).join('')}</ul>
+    </section>` : ''}
+    ${completed.length ? `<section class="completed-courses" aria-labelledby="completed-heading">
+      <h2 id="completed-heading">Completed courses</h2>
+      <ol class="completion-timeline" role="list">
+      ${completed.map(({course, progress}) => `<li class="completion-entry ${cardStyles[(course.id * 3 + 1) % cardStyles.length]}${tintedCourses.has(course.id) ? ' completion-tinted' : ''}">
+        <article class="completion-card">
+          <p class="completion-meta"><span>${progress.completedAt ? courseCompletionDate(progress.completedAt) : 'Course completed'}</span><span>${course.level}</span></p>
+          <h3>${course.title}</h3>
+          <p>${course.modules.length} understanding checks passed</p>
+          <div class="actions">${button('course.html?id=' + course.id, 'Review course')}
+            ${button('course.html?id=' + course.id + '&amp;certificate=1', 'View certificate', true)}</div>
+        </article>
+      </li>`).join('')}
+      </ol></section>` : `<p class="panel completion-empty">Completed courses and their certificates will appear here.</p>`}
+  </section>`);
+
+  const tilt = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+  main.querySelectorAll('.completion-tilt').forEach(entry => {
+    const reset = () => {
+      entry.style.removeProperty('--card-tilt-x');
+      entry.style.removeProperty('--card-tilt-y');
+    };
+    entry.addEventListener('pointermove', event => {
+      if (!tilt.matches || event.pointerType !== 'mouse') return;
+      const {left, top, width, height} = entry.getBoundingClientRect();
+      const x = (event.clientX - left) / width - 0.5;
+      const y = (event.clientY - top) / height - 0.5;
+      entry.style.setProperty('--card-tilt-x', `${-7 * y}deg`);
+      entry.style.setProperty('--card-tilt-y', `${9 * x}deg`);
+    }, {passive: true});
+    entry.addEventListener('pointerleave', reset);
+    entry.addEventListener('pointercancel', reset);
+  });
+}
+
 function renderLearn() {
   const {difficulty, chapters} = buildPlaybook(roleKey, state.level);
   const done = state.completed[roleKey] || [];
   const next = chapters.find(chapter => !done.includes(chapter.index))?.index;
   main.innerHTML = pageShell(`${intro('Your playbook',role.name,'Work through your chapters and put each new skill into practice.')}
+    ${button('progression.html', 'View course progression')}
     <section class="panel">
       <h2>Chapter selection</h2>
       ${progressBar('Track progress', done.length, chapters.length)}
@@ -1053,6 +921,7 @@ if (page === 'learn') {
     openFirstLessonReward(lesson, signupPreview);
   }
 }
+if (page === 'progression') renderCourseProgression();
 if (page === 'leaderboard') {
   main.innerHTML = pageShell(`
     <h1>Leaderboard</h1>

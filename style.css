@@ -551,7 +551,6 @@ body[data-page="index"].dark {
   background-image: linear-gradient(var(--binary-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--binary-grid) 1px, transparent 1px);
   background-size: 72px 72px;
-  mask-image: radial-gradient(ellipse at center, rgb(0 0 0 / 25%) 10%, rgb(0 0 0 / 60%) 52%, #000 92%);
 }
 body[data-page="index"] header{position:relative;border:0;background:transparent;z-index:5}
 .home-header{display:flex;justify-content:space-between;align-items:center;margin-inline:var(--home-gutter);padding:12px 0}

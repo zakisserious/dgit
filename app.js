@@ -418,7 +418,7 @@ function applyParticleForces(dots) {
   }
 }
 
-function animateTrackSymbols(links) {
+function animateTrackSymbols(links, theme) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const width = 400;
   const height = 320;
@@ -441,10 +441,8 @@ function animateTrackSymbols(links) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = width * pixelRatio;
-    canvas.height = height * pixelRatio;
-    ctx.scale(pixelRatio, pixelRatio);
+    canvas.width = width;
+    canvas.height = height;
     const poses = idlePoses[index % idlePoses.length];
     let seed = 2317 + index * 199;
     const random = () => {
@@ -502,6 +500,8 @@ function animateTrackSymbols(links) {
   let frame;
   let last;
   let time = 0;
+  let visible = true;
+  let color = getComputedStyle(shapes[0].link).color;
   function paint(timestamp) {
     const reduced = motion.matches;
     const elapsed = last === undefined ? 0 : Math.max(0, Math.min((timestamp - last) / 1000, .04));
@@ -509,7 +509,6 @@ function animateTrackSymbols(links) {
     const dt = elapsed / steps;
     last = Math.max(last ?? timestamp, timestamp);
     if (!reduced) time += elapsed;
-    const color = getComputedStyle(shapes[0].link).color;
 
     for (const shape of shapes) {
       const {ctx, index, poses, dots, hover, focus, pointer} = shape;
@@ -601,8 +600,20 @@ function animateTrackSymbols(links) {
   const restart = () => {
     cancelAnimationFrame(frame);
     last = undefined;
-    paint(performance.now());
+    if (visible && !document.hidden) paint(performance.now());
   };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      restart();
+    });
+    observer.observe(shapes[0].link.closest('.stage-courses'));
+  }
+  theme.addEventListener('click', () => {
+    color = getComputedStyle(shapes[0].link).color;
+    restart();
+  });
+  document.addEventListener('visibilitychange', restart);
   motion.addEventListener('change', restart);
   restart();
 }
@@ -776,7 +787,7 @@ if (page === 'index') {
     link.addEventListener('pointerleave',()=>{if (document.activeElement!==link) reset();});
     link.addEventListener('blur',()=>{if (!link.matches(':hover')) reset();});
   });
-  animateTrackSymbols(main.querySelectorAll('[data-symbol]'));
+  animateTrackSymbols(main.querySelectorAll('[data-symbol]'), theme);
 }
 if (page === 'tracks') {
   const techTrack = techTracks.find(track => track.slug === query.get('tech'));

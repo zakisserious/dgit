@@ -3,3 +3,4 @@ supabaseenv.txt
 .env.*
 supabase/.env
 .env.local
+.omc/

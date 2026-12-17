@@ -97,7 +97,7 @@ Only files tracked in git are deployed, and `.vercelignore` keeps `supabase/`, `
 - **Errors and usage:** Supabase dashboard → Logs (Edge Functions → `grade-prompt`, Postgres, Auth) and Reports. Vercel → the project → Logs.
 - **AI cost guard:** at most 500 gradings a day across the whole site (`app_settings.grade_daily_site`).
 - **Funnel:** `select * from analytics_funnel;` in the SQL editor.
-- **Backups:** the Supabase Free plan has no downloadable backups. Before any risky change, run `supabase db dump --linked -f backup-schema.sql` and `supabase db dump --linked --data-only -f backup-data.sql`, and keep the files private (the data includes learners' details). Upgrade to Pro for automatic daily backups once real learners join.
+- **Backups:** the Supabase Free plan has no downloadable backups. Before any risky change, run `supabase db dump --remote -f backup-schema.sql` and `supabase db dump --remote --data-only -f backup-data.sql`, and keep the files private (the data includes learners' details). Upgrade to Pro for automatic daily backups once real learners join.
 
 ## Known gap
 

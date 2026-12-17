@@ -156,6 +156,10 @@ function foldCourseProgress() {
     ? 'assets/img/avatars/' + key.slice(6) + '.png'
     : null;
   const isAvatarChoice = key => Object.hasOwn(pixelAvatars, key) || Object.hasOwn(avatars, key);
+  function storedPixelAvatar(url) {
+    const key = url?.match(/\/((?:pixel-)[a-z0-9-]+)-\d+\.webp$/)?.[1];
+    return pixelAvatarPath(key) ? key : null;
+  }
 
   function avatarPickerContents(avatar) {
     const option = (key, label, artwork) => `<label title="${escape(label)}">
@@ -180,35 +184,30 @@ function foldCourseProgress() {
   function avatarNode(person, className = 'avatar') {
     const box = document.createElement('span');
     box.className = className;
-    if (person?.avatar_url) {
+    const pixelKey = storedPixelAvatar(person?.avatar_url) ?? (person?.avatar_url ? null : person?.avatar);
+    const path = pixelAvatarPath(pixelKey);
+    if (path || person?.avatar_url) {
       const img = document.createElement('img');
-      img.src = person.avatar_url;
+      if (path) img.className = 'avatar-pixel-icon';
+      img.src = path ?? person.avatar_url;
       img.alt = '';
       img.loading = 'lazy';
       box.append(img);
-    } else {
-      const path = pixelAvatarPath(person?.avatar);
-      if (path) {
-        const img = document.createElement('img');
-        img.className = 'avatar-pixel-icon';
-        img.src = path;
-        img.alt = '';
-        img.loading = 'lazy';
-        box.append(img);
-      } else box.textContent = avatars[person?.avatar] ?? '🙂';
-    }
+    } else box.textContent = avatars[person?.avatar] ?? '🙂';
     return box;
   }
 
   // Crop to a centred square and re-encode as 256px WebP. Re-encoding also drops EXIF (GPS).
-  async function squarePhoto(file) {
+  async function squarePhoto(file, pixelated = false) {
     if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
     if (file.size > 15 * 1024 * 1024) throw new Error('That image is too big. Use one under 15 MB.');
     const bitmap = await createImageBitmap(file).catch(() => { throw new Error('Couldn’t read that image. Try a JPG or PNG.'); });
     const side = Math.min(bitmap.width, bitmap.height);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
-    canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+    const context = canvas.getContext('2d');
+    context.imageSmoothingEnabled = !pixelated;
+    context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
     bitmap.close?.();
     const blob = await new Promise(done => canvas.toBlob(done, 'image/webp', 0.85));
     if (!blob || blob.type !== 'image/webp') throw new Error('Your browser can’t prepare this image. Try another browser.');
@@ -222,13 +221,26 @@ function foldCourseProgress() {
     if (old.length) await bucket.remove(old);
   }
 
-  async function uploadPhoto(file) {
-    const blob = await squarePhoto(file);
-    const path = `${user.id}/${Date.now()}.webp`;
+  async function storeAvatarImage(blob, filename) {
+    const path = `${user.id}/${filename}.webp`;
     const bucket = client.storage.from('avatars');
     const up = await bucket.upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' });
     if (up.error) throw new Error('Upload failed. Try again.');
     const url = bucket.getPublicUrl(path).data.publicUrl;
+    return {path, url};
+  }
+
+  async function storePixelAvatar(key) {
+    const response = await fetch(pixelAvatarPath(key));
+    if (!response.ok) throw new Error('Couldn’t load the selected icon. Try again.');
+    const blob = await squarePhoto(await response.blob(), true);
+    return storeAvatarImage(blob, `${key}-${Date.now()}`);
+  }
+
+  async function uploadPhoto(file) {
+    const blob = await squarePhoto(file);
+    const {path, url} = await storeAvatarImage(blob, String(Date.now()));
+    const bucket = client.storage.from('avatars');
     const { error } = await client.from('profiles').update({ avatar_url: url }).eq('id', user.id);
     if (error) { await bucket.remove([path]); throw new Error('Couldn’t save your photo. Try again.'); }
     profile.avatar_url = url;
@@ -254,9 +266,10 @@ function foldCourseProgress() {
     const track = profile.track_id && roles[profile.track_id] ? profile.track_id : getRole(state.role);
     const level = profile.ai_level ?? (levels.includes(state.level) ? state.level : levels[0]);
     const goal = profile.daily_goal_min ?? (state.goal === 10 ? 10 : 5);
-    const avatar = isAvatarChoice(profile.avatar) ? profile.avatar
-      : isAvatarChoice(state.guestAvatar) ? state.guestAvatar : 'fox';
-    let useIcon = !profile.avatar_url;
+    const savedPixel = storedPixelAvatar(profile.avatar_url);
+    const avatar = savedPixel ?? (isAvatarChoice(profile.avatar) ? profile.avatar
+      : isAvatarChoice(state.guestAvatar) ? state.guestAvatar : 'fox');
+    let useIcon = !profile.avatar_url || Boolean(savedPixel);
     const form = document.createElement('form');
     form.className = 'profile-form';
     form.noValidate = true;
@@ -301,11 +314,11 @@ function foldCourseProgress() {
     const showPhoto = () => {
       const chosen = form.querySelector('[name=avatar]:checked')?.value ?? avatar;
       preview.replaceChildren(...avatarNode({ avatar: chosen, avatar_url: useIcon ? null : profile.avatar_url }).childNodes);
-      removeButton.hidden = !profile.avatar_url;
+      removeButton.hidden = !profile.avatar_url || Boolean(storedPixelAvatar(profile.avatar_url));
     };
     const chooseIcon = () => {
       useIcon = true;
-      photoStatus.textContent = profile.avatar_url
+      photoStatus.textContent = profile.avatar_url && !storedPixelAvatar(profile.avatar_url)
         ? 'Save your profile to replace your current photo with this icon.'
         : 'Icon selected. Save your profile to apply it.';
       showPhoto();
@@ -341,15 +354,13 @@ function foldCourseProgress() {
     form.onsubmit = async event => {
       event.preventDefault();
       const data = new FormData(form);
+      const chosen = data.get('avatar') ?? avatar;
       const changes = {
         display_name: (data.get('display_name') ?? '').trim(),
-        avatar: data.get('avatar') ?? avatar,
         track_id: data.get('track_id'),
         ai_level: data.get('ai_level'),
         daily_goal_min: Number(data.get('daily_goal_min'))
       };
-      const replacingPhoto = useIcon && Boolean(profile.avatar_url);
-      if (replacingPhoto) changes.avatar_url = null;
       const status = form.querySelector('#profile-status');
       if (changes.display_name.length < 2) { status.textContent = 'Use at least 2 characters for your name.'; form.querySelector('#profile-name').focus(); return; }
       if (!profile.onboarded_at) changes.onboarded_at = new Date().toISOString();
@@ -370,14 +381,33 @@ function foldCourseProgress() {
         }
         if (saved.data?.user) user = saved.data.user;
       }
-      const { error } = await client.from('profiles').update(changes).eq('id', user.id);
-      if (error) {
-        status.textContent = 'Couldn’t save. Try again.';
+      let uploaded;
+      const previousPhoto = profile.avatar_url;
+      try {
+        if (useIcon && pixelAvatarPath(chosen)) {
+          // The current database accepts legacy avatars and the existing photo URL.
+          // Store the pixel icon as a profile image instead of requiring new database values.
+          changes.avatar = Object.hasOwn(avatars, profile.avatar) ? profile.avatar : 'fox';
+          if (storedPixelAvatar(previousPhoto) !== chosen) {
+            uploaded = await storePixelAvatar(chosen);
+            changes.avatar_url = uploaded.url;
+          }
+        } else if (useIcon) {
+          changes.avatar = Object.hasOwn(avatars, chosen) ? chosen : 'fox';
+          changes.avatar_url = null;
+        }
+        const { error } = await client.from('profiles').update(changes).eq('id', user.id);
+        if (error) throw new Error('Couldn’t save your profile. Try again.');
+      } catch (error) {
+        if (uploaded) await client.storage.from('avatars').remove([uploaded.path]).catch(() => {});
+        status.textContent = error.message;
         submit.disabled = false;
         return;
       }
       Object.assign(profile, changes);
-      if (replacingPhoto) clearPhotos().catch(error => console.error('DGIT old photo cleanup failed', error));
+      if (uploaded || (previousPhoto && changes.avatar_url === null)) {
+        clearPhotos(uploaded?.path).catch(error => console.error('DGIT old photo cleanup failed', error));
+      }
       renderAccountButton();
       const setupChanged = state.role !== changes.track_id || state.level !== changes.ai_level || state.goal !== changes.daily_goal_min;
       Object.assign(state, { role: changes.track_id, level: changes.ai_level, goal: changes.daily_goal_min, started: true });

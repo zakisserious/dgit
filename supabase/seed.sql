@@ -64,3 +64,6 @@ from (values
 ) v(id, track_id, title, body)
 join public.tracks t on t.id = v.track_id
 on conflict (id) do nothing;
+
+-- Answer keys for submit_attempt (function from migration 20261217120000).
+select public.set_answer_keys();

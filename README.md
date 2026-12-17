@@ -84,6 +84,21 @@ Gemini's free tier is for development only: Google may use free-tier prompts to 
 - **Funnel:** run `select * from analytics_funnel;` in the Supabase SQL editor to see role picked → Lesson 1 complete → signed up, by week.
 - **Retention:** a nightly job deletes unclaimed guest sessions after 90 days and clears learners' prompt text from `attempts` after 90 days.
 
+## Deploy (Vercel, testing) [#39]
+
+1. vercel.com → Add New → Project → import `zakisserious/dgit`. Framework preset: **Other**. No build command, no output directory.
+2. Set the production branch to `auth-and-db` while testing (Settings → Git), or merge it into `dgit-course-site`. Every other branch gets its own preview link.
+3. Add the site's address to Supabase sign-in: in `supabase/config.jsonc`, put the Vercel address in `additional_redirect_urls` (for example `"https://dgit.vercel.app/**"`), then run `supabase config push`. Don't use a wildcard like `https://*.vercel.app/**`, because it would let any Vercel site receive sign-in links.
+
+Only files tracked in git are deployed, and `.vercelignore` keeps `supabase/`, `docs/` and local files off the public site. `vercel.json` adds basic security headers.
+
+## Monitoring and backups [#39]
+
+- **Errors and usage:** Supabase dashboard → Logs (Edge Functions → `grade-prompt`, Postgres, Auth) and Reports. Vercel → the project → Logs.
+- **AI cost guard:** at most 500 gradings a day across the whole site (`app_settings.grade_daily_site`).
+- **Funnel:** `select * from analytics_funnel;` in the SQL editor.
+- **Backups:** the Supabase Free plan has no downloadable backups. Before any risky change, run `supabase db dump --linked -f backup-schema.sql` and `supabase db dump --linked --data-only -f backup-data.sql`, and keep the files private (the data includes learners' details). Upgrade to Pro for automatic daily backups once real learners join.
+
 ## Known gap
 
 Lessons without AI grading that are finished after signing in are saved only in the browser until `submit_attempt` is built. See the open questions at the end of `docs/api-contract.md`.

@@ -1,0 +1,8 @@
+# Only the website is served. Database code, docs and local files stay off the public site.
+supabase/
+docs/
+README.md
+*.xlsx
+supabaseenv.txt
+.env*
+.omc/

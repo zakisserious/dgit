@@ -1,0 +1,7 @@
+supabaseenv.txt
+.env
+.env.*
+supabase/.env
+.env.local
+.omc/
+.vercel

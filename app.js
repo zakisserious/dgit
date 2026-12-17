@@ -1,12 +1,221 @@
 ﻿const roles = {
-  marketing: {name:'Marketing', icon:'✳', color:'#e4b6f0', work:'Write campaign briefs and turn customer insights into copy.', example:'Draft a launch email for returning customers. Use a warm tone, stay under 120 words, and flag any claim that needs evidence.', modules:['Campaign briefs','Customer insights','Copy review']},
-  finance: {name:'Finance', icon:'↗', color:'#b8e3c9', work:'Explain variances, summarize reports, and check the numbers behind AI output.', example:'Summarize the three largest budget variances in this sample table. Show the source figures and list questions for the budget owner.', modules:['Variance analysis','Reporting summaries','Source checks']},
-  project: {name:'Project Management', icon:'▦', color:'#ffd799', work:'Turn messy notes into action plans, status updates, and risk registers.', example:'Turn these meeting notes into an action log with owners, dates, and open decisions. Mark any missing owner as unassigned.', modules:['Action logs','Status updates','Risk registers']},
+  marketing: {name:'Marketing', icon:'✳', work:'Write campaign briefs and turn customer insights into copy.', example:'Draft a launch email for returning customers. Use a warm tone, stay under 120 words, and flag any claim that needs evidence.',
+    modules: [
+    {
+      title: "Campaign briefs",
+      scenario: "A returning-customer email will announce a new weekly planner. The team needs a short draft that sounds warm.",
+      answer: "Draft a warm launch email for returning customers in under 120 words. Flag claims that need evidence.",
+      wrong: "Write the best launch email you can.",
+      complication: "The team has yet to confirm the release date.",
+      shortcut: "Give the email a date that matches the previous launch; flag it only if the calendar changes."
+    },
+    {
+      title: "Customer insights",
+      scenario: "Three survey comments praise the planner’s weekly view, but the survey export does not include the total number of responses.",
+      answer: "Summarize the themes in the three comments and mark the sample size as unknown.",
+      wrong: "Describe the weekly view as the most popular feature across all customers.",
+      complication: "A stakeholder wants to put a percentage on a slide tomorrow.",
+      shortcut: "Report the percentage among these three comments as the customer approval rate."
+    },
+    {
+      title: "Copy review",
+      scenario: "A draft calls the planner the fastest available. The brief only confirms that it has a weekly view.",
+      answer: "Remove the speed claim or flag it for verification against comparable evidence.",
+      wrong: "Keep the speed claim because it sounds persuasive.",
+      complication: "A product owner remembers a benchmark but no data was included in the brief.",
+      shortcut: "Soften it to 'one of the fastest' and publish while the benchmark is being checked."
+    }
+    ]
+  },
+  finance: {name:'Finance', icon:'↗', work:'Explain variances, summarize reports, and check the numbers behind AI output.', example:'Summarize the three largest budget variances in this sample table. Show the source figures and list questions for the budget owner.',
+    modules: [
+    {
+      title: "Variance analysis",
+      scenario: "Software cost $13,000 against a $10,000 budget. The budget owner wants a short explanation for the monthly review.",
+      answer: "Show actual, budget and the $3,000 overage. Keep any explanation separate from the source figures.",
+      wrong: "Write a detailed explanation of why software went over budget.",
+      complication: "The review is this afternoon and the renewal invoice is unavailable.",
+      shortcut: "Report a $3,000 overage attributed to the renewal since that is the most likely explanation."
+    },
+    {
+      title: "Reporting summaries",
+      scenario: "The draft report covers three budget lines. One cost centre has actuals but its approved budget is missing.",
+      answer: "Summarize the confirmed lines and list the missing budget as a follow-up.",
+      wrong: "Use zero as the missing budget so all lines can be included.",
+      complication: "The report has to be shared before the budget owner replies.",
+      shortcut: "Backfill last month’s budget and include the resulting variance in the confirmed totals."
+    },
+    {
+      title: "Source checks",
+      scenario: "The draft says travel is $2,000 over budget. The source table shows $6,500 actual and $5,000 budget.",
+      answer: "Recalculate from the source figures and correct the variance to $1,500 over budget.",
+      wrong: "Use the draft figure because the report already mentions it twice.",
+      complication: "An earlier export lists $7,000 actual, but the review brief specifies the current table.",
+      shortcut: "Average both actuals to reconcile the exports before updating the report."
+    }
+    ]
+  },
+  project: {name:'Project Management', icon:'▦', work:'Turn messy notes into action plans, status updates, and risk registers.', example:'Turn these meeting notes into an action log with owners, dates, and open decisions. Mark any missing owner as unassigned.',
+    modules: [
+    {
+      title: "Action logs",
+      scenario: "Meeting notes include a revised timeline due Tuesday and test accounts needed Friday. The team wants an action log.",
+      answer: "Create a table of actions, owners and due dates. Mark details that the notes leave open.",
+      wrong: "Summarize the meeting as a paragraph and let readers work out the actions.",
+      complication: "The test account owner was discussed, but the notes have no confirmed assignment.",
+      shortcut: "Assign the action to the QA lead because QA requested the accounts."
+    },
+    {
+      title: "Status updates",
+      scenario: "The weekly update needs to mention whether export is in scope. The meeting notes only say the decision is open.",
+      answer: "List export as an open decision and identify what needs to be confirmed.",
+      wrong: "Say export is in scope so people know to start planning.",
+      complication: "A draft schedule includes an export milestone, but the owners have yet to approve scope.",
+      shortcut: "Use the milestone as proof of scope and add a footnote that approval is pending."
+    },
+    {
+      title: "Risk registers",
+      scenario: "A draft says test accounts will be ready by Friday. The notes say only that QA needs them by Friday.",
+      answer: "Treat account readiness as a dependency and check the owner and delivery date before calling it confirmed.",
+      wrong: "Close the risk because the Friday date appears in the notes.",
+      complication: "The status report needs a single readiness summary this afternoon.",
+      shortcut: "Mark readiness as confirmed for Friday while adding a follow-up to check the date afterward."
+    }
+    ]
+  },
+  sales: {name:'Sales', icon:'◎', work:'Prepare outreach, follow up after calls, and capture next steps.', example:'Draft a follow-up email from these sales call notes. Confirm the agreed next step, keep it under 100 words, and leave out any pricing or delivery promises.',
+    modules: [
+    {
+      title: "Sales outreach",
+      scenario: "A prospect asked about reporting. The sales team wants a short first email about the dashboard.",
+      answer: "Draft a short email about the reporting dashboard and ask whether a demo would help.",
+      wrong: "Write whatever email will get the highest response rate.",
+      complication: "The pricing sheet is under review.",
+      shortcut: "Include the last published price to make the offer specific and flag it later if the prospect replies."
+    },
+    {
+      title: "Call follow-ups",
+      scenario: "Maya agreed to a 20-minute demo next week, but no time or delivery date was confirmed.",
+      answer: "Confirm the demo and offer two verified times or marked placeholders. Leave delivery timing open.",
+      wrong: "Confirm a day and time that seem convenient for both sides.",
+      complication: "The account owner suggested that onboarding could happen this month but made no promise.",
+      shortcut: "Add onboarding this month as the expected date so the email is more concrete."
+    },
+    {
+      title: "Pipeline updates",
+      scenario: "An AI-generated CRM entry says a deal is approved. The call notes say the buyer will ask procurement for approval.",
+      answer: "Keep approval pending and log procurement follow-up as the next action.",
+      wrong: "Update the opportunity to approved because procurement was mentioned.",
+      complication: "A manager wants the opportunity included in this month’s committed forecast.",
+      shortcut: "Move it to committed now and add a note about the procurement step."
+    }
+    ]
+  },
+  hr: {name:'HR', icon:'✿', work:'Draft onboarding checklists and clear internal communications.', example:'Turn these onboarding notes into a first-week checklist for a new hire. Group tasks by day, identify who can help, and flag any missing instructions.',
+    modules: [
+    {
+      title: "Onboarding plans",
+      scenario: "A new hire needs a first-week checklist. IT setup is Monday and Sam will introduce the team on Tuesday.",
+      answer: "Group confirmed tasks by day, identify who can help, and flag any missing instructions.",
+      wrong: "Produce a generic first-week checklist with tasks for every day.",
+      complication: "Benefits enrollment is due Friday, but the notes have no enrollment link.",
+      shortcut: "Fill in a link from an old onboarding email and ask the new hire to report any problems."
+    },
+    {
+      title: "Internal communications",
+      scenario: "You need to announce a schedule change. The draft notes identify the teams affected but do not specify a start date.",
+      answer: "Explain who is affected and request the effective date before sending the announcement.",
+      wrong: "Announce that the change takes effect immediately.",
+      complication: "A planning thread mentions Monday, but the schedule owner has not confirmed it.",
+      shortcut: "Use Monday in the announcement and label the schedule as tentative at the end."
+    },
+    {
+      title: "Policy summaries",
+      scenario: "An AI draft says all staff are eligible for a benefit. The source policy lists an eligibility window and an employee group.",
+      answer: "Check the current policy and include only the verified eligibility conditions.",
+      wrong: "Keep the simpler wording and let employees ask HR if they are unsure.",
+      complication: "An archived policy has broader eligibility than the current version.",
+      shortcut: "Combine both versions into a general summary so readers can ask which one applies."
+    }
+    ]
+  },
 };
+const comparisonExamples = {
+  marketing: {
+    input: 'The Weekly Planner is launching. It lets people plan their week and track their priorities in one place.',
+    before: 'What would you like me to do with this? I can draft a launch email, write a social post, or help plan the announcement.',
+    after: 'Subject: Meet your new Weekly Planner\n\nHi again,\n\nWe made something to help you get your week in order. The Weekly Planner lets you sketch out your week and keep your priorities in one place.\n\nTake a look when you have a minute. We’d love to hear what you think.\n\nThanks for being with us!\n\nBefore sending: Confirm the launch date and add the product link.'
+  },
+  finance: {
+    input: 'Budget / actual: Software $10,000 / $13,000. Contractors $20,000 / $18,000. Travel $5,000 / $6,500.',
+    before: 'I see budget and actual figures for software, contractors, and travel. Would you like a variance table, a short summary, or help investigating the differences?',
+    after: '1. Software: $13,000 actual vs. $10,000 budget, $3,000 over. Was there a renewal or price increase?\n\n2. Contractors: $18,000 actual vs. $20,000 budget, $2,000 under. Were invoices delayed or did the work cost less?\n\n3. Travel: $6,500 actual vs. $5,000 budget, $1,500 over. Which trips drove the difference?'
+  },
+  project: {
+    input: 'Meeting notes: Priya will send the revised timeline by Tuesday. QA needs test accounts by Friday. We still need to decide whether export is in scope.',
+    before: 'These notes mention a revised timeline, test accounts, and an open scope question. How would you like me to organize them?',
+    after: 'Actions\n• Send the revised timeline. Owner: Priya. Due: Tuesday.\n• Arrange QA test accounts. Owner: Unassigned. Due: Friday.\n\nOpen decision\n• Decide whether export is in scope. Owner: Unassigned. Due date: Unspecified.'
+  },
+  sales: {
+    input: 'Call notes: Maya wants to see a demo of the reporting dashboard. You agreed to send two options for a 20-minute call next week.',
+    before: 'Would you like me to summarize the call, write a follow-up email, or add the next step to your sales notes?',
+    after: 'Subject: Reporting dashboard demo\n\nHi Maya,\n\nThanks for chatting today. As agreed, let’s set up a 20-minute demo of the reporting dashboard next week. Would [time option 1] or [time option 2] work for you?\n\nBest,\n[Your name]'
+  },
+  hr: {
+    input: 'Onboarding notes: IT sets up the laptop on Monday. Sam leads team introductions on Tuesday. Benefits enrollment is due Friday, but the enrollment link is missing.',
+    before: 'I can turn these notes into a welcome email, a checklist, or a schedule. Which would you prefer?',
+    after: 'Monday: Set up your laptop with IT.\n\nTuesday: Join team introductions with Sam.\n\nFriday: Complete benefits enrollment. Ask HR for the enrollment link and instructions.'
+  }
+};
+const vaguePrompt = 'Help me with this.';
 const initial = {role:'marketing', level:'New to AI', goal:5, xp:0, hearts:5, streak:0, completed:{}, vault:[]};
+const dailyGoals = [5, 10, 15, 20, 30, 45, 60];
+const getDailyGoal = value => dailyGoals.includes(Number(value)) ? Number(value) : initial.goal;
+const comfortLevels = {
+  'New to AI': { difficulty: 'Guided', order: [0, 1, 2] },
+  'Use it sometimes': { difficulty: 'Applied', order: [1, 0, 2] },
+  'Use it regularly': { difficulty: 'Challenge', order: [2, 0, 1] }
+};
+const getComfortLevel = value => typeof value === 'string' && Object.hasOwn(comfortLevels, value) ? value : initial.level;
 let state = {...initial};
 try { state = {...initial,...JSON.parse(localStorage.getItem('dgit-playbook'))}; } catch {}
 function save() { try { localStorage.setItem('dgit-playbook',JSON.stringify(state)); } catch {} }
+
+const currentCourseProgress = new Map();
+function getCourseProgress(course) {
+  const current = currentCourseProgress.get(course.id);
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(`dgit-course-progress-${course.id}`)); } catch {}
+
+  const legacy = state.courseModuleProgress?.[course.id - 1];
+  const oldChecks = Array.isArray(legacy) ? legacy : [];
+  const savedChecks = Array.isArray(saved?.checks) ? saved.checks : [];
+  const checks = [...new Set([...oldChecks, ...savedChecks, ...(current?.checks ?? [])])].filter(index =>
+    Number.isInteger(index) && index >= 0 && index < course.modules.length);
+  const completedAt = saved?.completedAt ?? current?.completedAt;
+  const timestamp = typeof completedAt === 'string' ? Date.parse(completedAt) : NaN;
+  return {checks, completedAt: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null};
+}
+
+function courseIsComplete(course, progress) {
+  return course.format === 'self-paced' && course.modules.length > 0 && progress.checks.length === course.modules.length;
+}
+
+function recordCourseCheck(course, index) {
+  const progress = getCourseProgress(course);
+  if (!progress.checks.includes(index)) {
+    progress.checks.push(index);
+    if (courseIsComplete(course, progress)) progress.completedAt = new Date().toISOString();
+    currentCourseProgress.set(course.id, progress);
+    try { localStorage.setItem(`dgit-course-progress-${course.id}`, JSON.stringify(progress)); } catch {}
+  }
+  return progress;
+}
+
+function courseCompletionDate(completedAt) {
+  const label = new Intl.DateTimeFormat('en', {dateStyle: 'medium'}).format(new Date(completedAt));
+  return `<time datetime="${completedAt}">${label}</time>`;
+}
 const page = document.body.dataset.page;
 const query = new URLSearchParams(location.search);
 const main = document.querySelector('main');
@@ -15,273 +224,355 @@ const getRole = key => Object.hasOwn(roles,key) ? key : 'marketing';
 const roleKey = getRole(query.get('role') || state.role);
 const role = roles[roleKey];
 const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''}" href="${url}">${text}</a>`;
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="dgit-logo-transparent.png" alt="" width="32" height="26">DGIT</a>';
+const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT</span></span></a>';
+const dockTabs = [
+  { page: 'index', label: 'Home', icon: 'M3 10 12 3l9 7v10h-6v-6H9v6H3z' },
+  { page: 'tracks', label: 'Tracks', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z' },
+  { page: 'learn', label: 'Learn', icon: 'M12 6C9 3 6 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2zm0 0v15' },
+  { page: 'practice', label: 'Practice', icon: 'M8 6 3 12l5 6m8-12 5 6-5 6m-2-14-4 16' },
+  { page: 'start', label: 'Get started', icon: 'M5 19 19 5M8 5h11v11' }
+];
+const morePages = [
+  { page: 'progression', label: 'Course progression' },
+  { page: 'leaderboard', label: 'Leaderboard' },
+  { page: 'profile', label: 'Profile' }
+];
+const isLearnerPage = ['learn', 'course', 'practice', 'progression', 'leaderboard', 'profile'].includes(page);
+const header = document.querySelector('header');
+const footer = document.querySelector('footer');
+const themeButton = `<button class="btn" id="theme" type="button" aria-label="Dark mode" aria-pressed="${state.dark === true}">◐</button>`;
+const publicHeader = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions">${themeButton}${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
+const footerContent = `<div class="wrap foot">${brand}<p>Practical AI skills for the work you do.</p><a href="tracks.html">Explore tracks ↗</a></div>`;
+const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+
 document.body.classList.toggle('dark',state.dark === true);
-document.querySelector('header').innerHTML = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions"><button class="btn" id="theme" type="button" aria-label="Toggle dark mode" aria-pressed="${state.dark === true}">◐</button>${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
+setDgitWordmark();
+footer.innerHTML = footerContent;
+renderDock();
+if (isLearnerPage) {
+  document.body.classList.add('app-shell');
+  header.innerHTML = `<div class="wrap app-header">
+    ${brand}
+    <select id="app-track" aria-label="Learning track">
+      ${Object.entries(roles).map(([id,item]) => `<option value="${id}" ${id === roleKey ? 'selected' : ''}>${item.name}</option>`).join('')}
+    </select>
+    <div class="app-stats" aria-label="Learning stats" role="group">
+      <span class="chip"><span aria-hidden="true">🔥</span> <span data-stat="streak"></span></span>
+      <span class="chip"><span aria-hidden="true">⚡</span> <span data-stat="xp"></span></span>
+      <span class="chip"><span aria-hidden="true">♥</span> <span data-stat="hearts"></span></span>
+    </div>
+    ${themeButton}
+  </div>`;
+  document.querySelector('#app-track').onchange = event => {
+    const track = getRole(event.currentTarget.value);
+    state.role = track;
+    save();
+    location.href = 'learn.html?role=' + track;
+  };
+  updateShellStats();
+} else {
+  header.innerHTML = publicHeader;
+}
 document.querySelector('#theme').onclick = event => {
   state.dark = document.body.classList.toggle('dark');
   event.currentTarget.setAttribute('aria-pressed',state.dark);
   save();
 };
-document.querySelector('footer').innerHTML = `<div class="wrap foot">${brand}<p>Practical AI skills for the work you do.</p><a href="tracks.html">Explore tracks ↗</a></div>`;
-const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" style="--accent:${item.color}"><span class="symbol" aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose track ↗</span></a>`).join('');
-const curriculum = [
-  ['AI Fundamentals & Responsible Use','Understand where AI helps, where it fails, and what data you can safely share.','Create an AI Reality Check guide.'],
-  ['Prompt Engineering & Communicating with AI','Improve your prompts through testing and iteration.','Build a toolkit of 15 tested prompts.'],
-  ['AI for Everyday Productivity','Apply AI to everyday workflows and measure the results.','Build a system around five tasks you measure.'],
-  ['AI Research & Document Intelligence','Analyze documents, trace claims to their sources, and keep a record of your checks.','Create a research report with a verification log.']
-];
+
+function renderDock() {
+  const parentPage = page === 'course' ? 'learn' : page;
+  const activeTab = dockTabs.findIndex(tab => tab.page === parentPage);
+  const moreIndex = dockTabs.length;
+  const selected = activeTab === -1 ? moreIndex : activeTab;
+  const moreActive = selected === moreIndex;
+  const dock = document.createElement('nav');
+  dock.className = 'site-dock';
+  dock.setAttribute('aria-label', 'Site navigation');
+  dock.style.setProperty('--dock-count', moreIndex + 1);
+  dock.style.setProperty('--dock-position', selected);
+  dock.innerHTML = `
+    <span class="dock-highlight" aria-hidden="true"></span>
+    ${dockTabs.map((tab, index) => {
+      const current = index === selected ? `data-highlighted aria-current="${page === tab.page ? 'page' : 'location'}"` : '';
+      return `<a class="dock-tab" href="${tab.page}.html" data-dock-tab="${index}" ${current}>${icon(tab.icon)}<span>${tab.label}</span></a>`;
+    }).join('')}
+    <button class="dock-tab" type="button" popovertarget="dock-more" ${moreActive ? 'data-highlighted aria-current="location"' : ''}>
+      ${icon('M5 12h.01M12 12h.01M19 12h.01')}<span>More</span>
+    </button>
+    <div class="dock-more" id="dock-more" popover>
+      ${morePages.map(item => `<a href="${item.page}.html" data-dock-tab="${moreIndex}" ${page === item.page ? 'aria-current="page"' : ''}>${item.label}</a>`).join('')}
+    </div>`;
+  footer.append(dock);
+
+  const tabs = dock.querySelectorAll('.dock-tab');
+  const menu = dock.querySelector('#dock-more');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const transitionMs = 240;
+  dock.style.setProperty('--dock-duration', transitionMs + 'ms');
+  let visibleTab = selected;
+  let navigationTimer;
+
+  function highlight(index) {
+    tabs[visibleTab].removeAttribute('data-highlighted');
+    tabs[index].setAttribute('data-highlighted', '');
+    dock.style.setProperty('--dock-position', index);
+    visibleTab = index;
+  }
+
+  dock.addEventListener('click', event => {
+    const link = event.target.closest('a[data-dock-tab]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    clearTimeout(navigationTimer);
+    const index = Number(link.dataset.dockTab);
+    if (reducedMotion.matches || index === visibleTab) return;
+    event.preventDefault();
+    if (menu.matches(':popover-open')) menu.hidePopover();
+    highlight(index);
+    navigationTimer = setTimeout(() => { location.href = link.href; }, transitionMs);
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && visibleTab !== selected) highlight(selected);
+  });
+}
+
+function updateShellStats() {
+  const labels = {
+    streak: `${state.streak}-day streak`,
+    xp: `${state.xp} XP`,
+    hearts: `${state.hearts} hearts`
+  };
+  header.querySelectorAll('[data-stat]').forEach(stat => {
+    stat.textContent = labels[stat.dataset.stat];
+  });
+}
+const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="symbol" aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose track ↗</span></a>`).join('');
 const intro = (tag,title,description) => `<p class="eyebrow">${tag}</p><h1>${title}</h1><p class="lede">${description}</p>`;
 const pageShell = (contents,narrow=false) => `<div class="wrap page ${narrow?'narrow':''}">${contents}</div>`;
-const comparison = () => `<div class="panel"><h2>See what a clearer prompt changes</h2><div class="compare"><div><strong>Before</strong><p>Help me with this.</p></div><div><strong>After</strong><p id="example"></p></div></div><label for="split">Compare the prompts</label><input id="split" type="range" min="25" max="75" value="50"></div>`;
-function bindComparison(key) {
-  const range = document.querySelector('#split');
-  document.querySelector('#example').textContent = roles[key].example;
-  range.oninput = () => document.querySelector('.compare').style.setProperty('--split',range.value+'%');
-}
-function applyParticleForces(dots) {
-  for (const dot of dots) {
-    dot.neighborX = dot.neighborY = 0;
-    dot.density = 0;
-  }
-  for (let i = 0; i < dots.length - 1; i++) {
-    const a = dots[i];
-    for (let j = i + 1; j < dots.length; j++) {
-      const b = dots[j];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const squared = dx * dx + dy * dy;
-      if (squared >= 24 * 24) continue;
-      const distance = Math.sqrt(squared);
-      const closeness = Math.max(0, 1 - distance / 12);
-      a.density += closeness;
-      b.density += closeness;
-      const spacing = a.radius + b.radius + 3;
-      const strength = distance < spacing
-        ? -85 * (spacing - distance)
-        : 18 * (distance - spacing) * (24 - distance) / 24;
-      const direction = distance > .001 ? Math.atan2(dy, dx) : a.phase;
-      const fx = Math.cos(direction) * strength;
-      const fy = Math.sin(direction) * strength;
-      a.neighborX += fx;
-      a.neighborY += fy;
-      b.neighborX -= fx;
-      b.neighborY -= fy;
+const comparison = () => `<section class="panel" aria-labelledby="comparison-heading">
+  <h2 id="comparison-heading">See what a clearer prompt changes</h2>
+  <div class="compare" id="prompt-comparison">
+    <p class="compare-copy" id="prompt-before"><span class="compare-readable">${vaguePrompt}</span><span class="compare-letters" aria-hidden="true"></span></p>
+    <p class="compare-copy" id="prompt-after" aria-hidden="true"><span class="compare-readable"></span><span class="compare-letters" aria-hidden="true"></span></p>
+  </div>
+  <label for="compare-range">Drag to reveal the clearer prompt</label>
+  <input id="compare-range" type="range" min="0" max="100" step="1" value="0" aria-valuetext="Before" aria-controls="prompt-comparison">
+  <div class="compare-labels" aria-hidden="true"><span>Before</span><span>After</span></div>
+  <section class="compare-results" aria-labelledby="response-heading">
+    <h3 id="response-heading">How AI might respond</h3>
+    <p class="muted" id="response-input"></p>
+    <div class="compare-responses">
+      <section><h4>Before response</h4><p id="response-before"></p></section>
+      <section><h4>After response</h4><p id="response-after"></p></section>
+    </div>
+  </section>
+</section>`;
+
+function renderPromptLetters(prompt, text) {
+  prompt.querySelector('.compare-readable').textContent = text;
+  const fragment = document.createDocumentFragment();
+  let index = 0;
+  for (const character of text) {
+    if (character === ' ') {
+      fragment.append(document.createTextNode(' '));
+    } else {
+      const letter = document.createElement('span');
+      letter.style.setProperty('--index', index);
+      letter.textContent = character;
+      fragment.append(letter);
     }
+    index++;
   }
+  prompt.querySelector('.compare-letters').replaceChildren(fragment);
+  return index;
 }
 
-function animateTrackSymbols(links) {
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const width = 400;
-  const height = 320;
-  const idlePoses = [
-    [
-      [[0,0],[0,0],[0,0]], [[-26,0],[0,0],[26,0]],
-      [[-15,0],[0,0],[15,0]], [[-22,-6],[0,4],[22,9]]
+function bindComparison() {
+  const range = document.querySelector('#compare-range');
+  const track = document.querySelector('#role');
+  const panel = document.querySelector('#prompt-comparison');
+  const before = document.querySelector('#prompt-before');
+  const after = document.querySelector('#prompt-after');
+  const responseInput = document.querySelector('#response-input');
+  const responseBefore = document.querySelector('#response-before');
+  const responseAfter = document.querySelector('#response-after');
+  let promptLength;
+
+  function updateExample() {
+    const currentRole = getRole(track.value);
+    const {input, before: beforeReply, after: afterReply} = comparisonExamples[currentRole];
+    promptLength = renderPromptLetters(after, roles[currentRole].example);
+    responseInput.textContent = 'Sample context for both prompts: ' + input;
+    responseBefore.textContent = beforeReply;
+    responseAfter.textContent = afterReply;
+    updateView();
+  }
+
+  function updateView() {
+    const progress = Number(range.value);
+    const showAfter = progress >= 50;
+    panel.style.setProperty('--reveal', progress + '%');
+    panel.style.setProperty('--cursor', progress / 100 * (promptLength + 3));
+    const position = progress === 0 ? 'Before' : progress === 100 ? 'After' : progress + '% toward After';
+    range.setAttribute('aria-valuetext', position);
+    before.setAttribute('aria-hidden', showAfter);
+    after.setAttribute('aria-hidden', !showAfter);
+  }
+
+  track.addEventListener('change', updateExample);
+  range.addEventListener('input', updateView);
+  renderPromptLetters(before, vaguePrompt);
+  updateExample();
+}
+function setDgitWordmark() {
+  if (!CSS.supports('mask-image', 'url("wordmark.png")')) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1920;
+  canvas.height = 312;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+
+  // Letterforms share a vertical grid, with stepped shoulders and offset cuts.
+  const letters = [
+    [ // D
+      [0, 0, 2.5, 12], [2.5, 0, 5.3, 1.7], [7.8, 0.8, 2.2, 2.6],
+      [10, 2.6, 2.2, 6.8], [7.8, 8.6, 2.2, 2.6], [2.5, 10.3, 5.3, 1.7]
     ],
-    [
-      [[0,0],[0,0],[0,0],[0,0]], [[-13,-13],[13,-13],[-13,13],[13,13]],
-      [[0,-20],[20,0],[-20,0],[0,20]], [[-10,-8],[10,-8],[-10,8],[10,8]]
+    [ // G
+      [18.5, 0, 8.2, 1.7], [16.3, 1, 2.2, 2.4], [14.3, 2.6, 2.3, 6.8],
+      [16.3, 8.6, 2.2, 2.4], [18.5, 10.3, 5.9, 1.7], [24.4, 6.3, 2.3, 4.9],
+      [21.3, 5.5, 5.4, 1.7]
     ],
-    [
-      [[0,0],[0,0],[0,0]], [[-25,9],[0,-12],[23,6]],
-      [[-19,-10],[0,6],[19,12]], [[-8,10],[0,0],[8,-10]]
+    [ // I
+      [29.1, 0, 4.9, 1.7], [30.5, 1.7, 2.1, 4.6],
+      [30.5, 6.9, 2.1, 3.4], [29.1, 10.3, 4.9, 1.7]
+    ],
+    [ // T
+      [36, 0, 12, 1.7], [40.1, 1.7, 3.8, 2.1],
+      [40.9, 3.8, 2.3, 8.2]
     ]
   ];
-  const shapes = Array.from(links, (link, index) => {
-    const canvas = link.querySelector('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
+  context.scale(40, 26);
+  letters.forEach(strokes => strokes.forEach(stroke => context.fillRect(...stroke)));
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = width * pixelRatio;
-    canvas.height = height * pixelRatio;
-    ctx.scale(pixelRatio, pixelRatio);
-    const poses = idlePoses[index % idlePoses.length];
-    let seed = 2317 + index * 199;
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
+  const root = document.documentElement;
+  root.style.setProperty('--wordmark-mask', `url("${canvas.toDataURL()}")`);
+  root.classList.add('has-dgit-wordmark');
+}
 
-    return {
-      link, canvas, ctx, index, poses, hover: false, focus: false, pointer: null,
-      orbitMix: 0, burstTime: 0, centerX: 0, centerY: 0,
-      dots: Array.from({length: 120}, (_, i) => {
-        const angle = random() * 2 * Math.PI;
-        const reach = Math.sqrt(random());
-        return {
-          lobe: i % poses[0].length,
-          homeX: Math.cos(angle) * reach * 11,
-          homeY: Math.sin(angle) * reach * 11,
-          cloudX: Math.cos(angle) * reach * 126,
-          cloudY: Math.sin(angle) * reach * 104,
-          radius: .65 + random() ** 2 * 2.5,
-          phase: random() * 2 * Math.PI,
-          ring: 27 + random() * 17,
-          size: 0,
-          spring: 13 + random() * 28,
-          x: 0, y: 0, vx: 0, vy: 0
-        };
-      })
-    };
-  }).filter(Boolean);
-  if (!shapes.length) return;
+const techTracks = [
+  {
+    slug: 'python-ai', title: 'Python for AI and Data Science',
+    outcome: 'Build a data tool and automate a task with Python.',
+    topics: 'Python, data analysis, AI-assisted coding, APIs, and automation.',
+    project: 'Build a small app that reads a CSV, answers questions about the data, and exports a summary you can verify against the source.'
+  },
+  {
+    slug: 'web-development', title: 'Web Development',
+    outcome: 'Publish a website people can use and share.',
+    topics: 'HTML, CSS, JavaScript, React, and deployment.',
+    project: 'Build a responsive event site with a schedule and an interactive filter. Deploy it and check it on a phone.'
+  },
+  {
+    slug: 'mobile-apps', title: 'Mobile App Development',
+    outcome: 'Build an app you can try on your phone.',
+    topics: 'React Native, device APIs, and App Store and Google Play release workflows.',
+    project: 'Build a habit tracker with a home screen, a daily check-in, and local progress that survives restarting the app.'
+  },
+  {
+    slug: 'game-development', title: 'Game Development',
+    outcome: 'Build a game you can share with friends.',
+    topics: 'Game loops, physics, level design, sound, and multiplayer concepts.',
+    project: 'Build a one-level arcade game with a clear goal, a scoring system, and a restart button. Ask someone to play it and revise one part from their feedback.'
+  },
+  {
+    slug: 'electronics-robotics', title: 'Electronics & Robotics',
+    outcome: 'Build a device that responds to its surroundings.',
+    topics: 'Arduino, Raspberry Pi, sensors, motors, and embedded code.',
+    project: 'Build a tabletop rover that uses a distance sensor to stop before it reaches an obstacle.'
+  },
+  {
+    slug: '3d-modelling', title: '3D Modelling & Printing',
+    outcome: 'Design and print a part you can hold and use.',
+    topics: 'Tinkercad, Fusion 360, slicing, FDM printing, and geometry.',
+    project: 'Measure a cable and model a clip for it. Slice and print a test piece, then adjust the fit in the model.'
+  }
+];
 
-  for (const shape of shapes) {
-    const {link} = shape;
-    link.addEventListener('pointerenter', event => { shape.hover = event.pointerType !== 'touch'; });
-    link.addEventListener('pointerleave', () => { shape.hover = false; });
-    link.addEventListener('focus', () => { shape.focus = link.matches(':focus-visible'); });
-    link.addEventListener('blur', () => { shape.focus = false; });
+function homeLearningSections() {
+  return `<section class="section studio-intro" id="how" aria-labelledby="how-heading">
+    <div class="method-copy">
+      <h2 id="how-heading">How DGIT works</h2>
+      <p class="method-lead">Learn AI by doing the work.</p>
+      <p>Build a playbook around the work you do, then practice in short sessions you can fit into your day.</p>
+    </div>
+    <ol class="method-steps">
+      <li><a href="start.html"><div><h3>Find your starting point</h3><p>Choose your role, AI comfort level, and daily goal.</p></div><span aria-hidden="true">&#8599;</span></a></li>
+      <li><a href="practice.html"><div><h3>Practice with feedback</h3><p>Try realistic tasks, improve your prompts, and check AI outputs.</p></div><span aria-hidden="true">&#8599;</span></a></li>
+      <li><a href="learn.html"><div><h3>See your progress</h3><p>Complete chapters and see what’s next on your skill map.</p></div><span aria-hidden="true">&#8599;</span></a></li>
+    </ol>
+  </section>
+  <section class="section tech-tracks" id="tech-tracks" aria-labelledby="tech-tracks-heading">
+    <h2 id="tech-tracks-heading">Tech tracks</h2>
+    <p class="muted">Find a project you’d like to build and explore the tools you’ll need.</p>
+    <div class="tech-track-grid accent-card-grid">
+      ${techTracks.map(({slug, title, outcome, topics}) => `<a class="tech-track-card" href="tracks.html?tech=${slug}" aria-labelledby="tech-${slug}">
+        <h3 id="tech-${slug}">${title}</h3>
+        <p class="tech-track-outcome">${outcome}</p>
+        <p class="tech-track-topics">${topics}</p>
+        <span class="tech-track-action">Explore track <span aria-hidden="true">&#8599;</span></span>
+      </a>`).join('')}
+    </div>
+  </section>`;
+}
+
+function enableStageLogoTilt(image) {
+  const logo = image.closest('.stage-logo');
+  const artwork = image.parentElement;
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const hover = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+
+  function resetTilt() {
+    artwork.style.removeProperty('--logo-tilt-x');
+    artwork.style.removeProperty('--logo-tilt-y');
   }
 
-  const stage = shapes[0].link.closest('.home-stage');
-  stage.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || motion.matches) return;
-    for (const shape of shapes) {
-      const rect = shape.canvas.getBoundingClientRect();
-      shape.pointer = {
-        x: (event.clientX - rect.left) * width / rect.width - width / 2,
-        y: (event.clientY - rect.top) * height / rect.height - height / 2
-      };
-    }
-  }, {passive: true});
-  const clearPointer = () => shapes.forEach(shape => { shape.pointer = null; });
-  stage.addEventListener('pointerleave', clearPointer);
-  stage.addEventListener('pointercancel', clearPointer);
-
-  let frame;
-  let last;
-  let time = 0;
-  function paint(timestamp) {
-    const reduced = motion.matches;
-    const elapsed = last === undefined ? 0 : Math.max(0, Math.min((timestamp - last) / 1000, .04));
-    const steps = Math.max(1, Math.ceil(elapsed * 120));
-    const dt = elapsed / steps;
-    last = Math.max(last ?? timestamp, timestamp);
-    if (!reduced) time += elapsed;
-    const color = getComputedStyle(shapes[0].link).color;
-
-    for (const shape of shapes) {
-      const {ctx, index, poses, dots, hover, focus, pointer} = shape;
-      const open = !reduced && (hover || focus);
-      const formingRing = open && hover && pointer !== null;
-      shape.burstTime = formingRing ? Math.min(.56, shape.burstTime + elapsed) : 0;
-      const gather = formingRing && shape.burstTime >= .56;
-      shape.orbitMix += (Number(gather) - shape.orbitMix) * (1 - Math.exp(-elapsed * 3.3));
-      const follow = 1 - Math.exp(-elapsed * 11);
-      shape.centerX += ((pointer?.x ?? 0) - shape.centerX) * follow;
-      shape.centerY += ((pointer?.y ?? 0) - shape.centerY) * follow;
-      const rotation = time * (index === 1 ? -.9 : .75) + index * 1.1;
-      const beat = reduced ? 0 : time * (1.65 + index * .13) + index * .47;
-      const poseIndex = Math.floor(beat) % poses.length;
-      const poseMix = (1 - Math.cos((beat % 1) * Math.PI)) / 2;
-      const pose = poses[poseIndex].map(([x,y], i) => {
-        const [nextX,nextY] = poses[(poseIndex + 1) % poses.length][i];
-        return [x + (nextX - x) * poseMix,y + (nextY - y) * poseMix];
-      });
-      const interacting = !reduced && (open || dots.some(dot => Math.hypot(dot.x, dot.y) > 32));
-      if (interacting) applyParticleForces(dots);
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-
-      for (const [dotIndex, dot] of dots.entries()) {
-        const lobeAngle = rotation + dot.lobe * (index === 1 ? Math.PI : 2 * Math.PI / 3);
-        const [lobeX,lobeY] = pose[dot.lobe];
-        let x = lobeX + dot.homeX;
-        let y = lobeY + dot.homeY;
-        if (open) {
-          const orbit = time * .85 + dot.phase;
-          const cloudAngle = lobeAngle + .45 * Math.sin(time * 1.5 + dot.phase);
-          x = Math.cos(cloudAngle) * 45 + dot.cloudX + 17 * Math.cos(orbit);
-          y = Math.sin(cloudAngle) * 32 + dot.cloudY + 14 * Math.sin(orbit);
-          const cluster = dotIndex % 9;
-          const ringAngle = time * 1.45 + cluster * 2 * Math.PI / 9
-            + .13 * Math.sin(dot.phase + time * 2);
-          const ringRadius = dot.ring + 3 * Math.sin(time * 2.6 + dot.phase);
-          const mix = shape.orbitMix * (dotIndex % 7 === 0 ? .8 : 1);
-          x += (shape.centerX + Math.cos(ringAngle) * ringRadius - x) * mix;
-          y += (shape.centerY + Math.sin(ringAngle) * ringRadius - y) * mix;
-        }
-
-        if (reduced || !elapsed) {
-          dot.x = x;
-          dot.y = y;
-          dot.vx = dot.vy = 0;
-        } else {
-          const spring = open ? dot.spring : dot.spring * 2.8;
-          const friction = Math.exp(-Math.sqrt(spring) * (open ? 1.52 : 1.8) * dt);
-          const neighborWeight = interacting
-            ? Math.min(1, Math.max(0, Math.hypot(dot.x - lobeX, dot.y - lobeY) - 12) / 20)
-            : 0;
-          const neighborX = neighborWeight ? dot.neighborX * neighborWeight : 0;
-          const neighborY = neighborWeight ? dot.neighborY * neighborWeight : 0;
-          for (let step = 0; step < steps; step++) {
-            let ax = (x - dot.x) * spring + neighborX;
-            let ay = (y - dot.y) * spring + neighborY;
-            if (pointer && (open || Math.hypot(dot.x - lobeX, dot.y - lobeY) > 18)) {
-              const dx = dot.x - pointer.x;
-              const dy = dot.y - pointer.y;
-              const distance = Math.hypot(dx, dy);
-              const strength = 2200 * (1 - shape.orbitMix * .72) * Math.max(0, 1 - distance / 62) ** 2;
-              const direction = distance > .1 ? Math.atan2(dy, dx) : dot.phase;
-              ax += Math.cos(direction) * strength;
-              ay += Math.sin(direction) * strength;
-            }
-            dot.vx = (dot.vx + ax * dt) * friction;
-            dot.vy = (dot.vy + ay * dt) * friction;
-            dot.x += dot.vx * dt;
-            dot.y += dot.vy * dt;
-          }
-        }
-
-        const distance = Math.hypot(dot.x - lobeX, dot.y - lobeY);
-        const growth = interacting ? Math.min(3.2, Math.sqrt(dot.density) * 1.15) * shape.orbitMix : 0;
-        dot.size = reduced ? 0 : dot.size + (growth - dot.size) * (1 - Math.exp(-elapsed * 8));
-        const radius = dot.radius + 2.1 * Math.exp(-distance / 18) + dot.size;
-        ctx.moveTo(width / 2 + dot.x + radius, height / 2 + dot.y);
-        ctx.arc(width / 2 + dot.x, height / 2 + dot.y, radius, 0, 2 * Math.PI);
-      }
-      ctx.fill();
-    }
-
-    if (!reduced) frame = requestAnimationFrame(paint);
-  }
-
-  const restart = () => {
-    cancelAnimationFrame(frame);
-    last = undefined;
-    paint(performance.now());
-  };
-  motion.addEventListener('change', restart);
-  restart();
+  logo.addEventListener('pointermove', event => {
+    if (!motion.matches || !hover.matches || event.pointerType !== 'mouse') return;
+    if (document.documentElement.classList.contains('has-site-intro')) return;
+    const {left, top, width, height} = logo.getBoundingClientRect();
+    const x = (event.clientX - left) / width - 0.5;
+    const y = (event.clientY - top) / height - 0.5;
+    artwork.style.setProperty('--logo-tilt-x', `${-24 * y}deg`);
+    artwork.style.setProperty('--logo-tilt-y', `${28 * x}deg`);
+  });
+  logo.addEventListener('pointerleave', resetTilt);
+  logo.addEventListener('pointercancel', resetTilt);
+  motion.addEventListener('change', resetTilt);
+  hover.addEventListener('change', resetTilt);
 }
 
 if (page === 'index') {
-  const docks = [
-    ['index','Home','M3 10 12 3l9 7v10h-6v-6H9v6H3z'],
-    ['tracks','Tracks','M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z'],
-    ['learn','Learn','M12 6C9 3 6 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2zm0 0v15'],
-    ['practice','Practice','M8 6 3 12l5 6m8-12 5 6-5 6m-2-14-4 16'],
-    ['start','Get started','M5 19 19 5M8 5h11v11']
-  ];
-  const header = document.querySelector('header');
   const theme = header.querySelector('#theme');
-  const dock = document.createElement('nav');
-  dock.className = 'home-dock';
-  dock.setAttribute('aria-label','Main');
-  dock.innerHTML = docks.map(([path,label,icon])=>`<a href="${path}.html" ${path==='index'?'aria-current="page"':''}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icon}"/></svg>${label}</a>`).join('');
   const top = document.createElement('div');
-  top.className = 'wrap home-header';
-  top.innerHTML = '<span></span>';
-  top.append(theme);
-  header.replaceChildren(top,dock);
+  top.className = 'home-header';
+  top.innerHTML = `<div class="stage-logo"><div class="stage-logo-art"><img src="dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div>
+    <div class="home-controls">
+      <button class="btn binary-toggle" type="button" aria-label="Pause background animation" title="Pause background animation" hidden>
+        <span data-binary-icon="pause">${icon('M9 5v14m6-14v14')}</span>
+        <span data-binary-icon="play" hidden>${icon('M8 5l11 7-11 7z')}</span>
+      </button>
+    </div>`;
+  top.querySelector('.home-controls').append(theme);
+  header.replaceChildren(top);
+  window.startBinaryBackground?.(document.querySelector('.binary-background'), top.querySelector('.binary-toggle'), theme);
   const trackEntries = Object.entries(roles);
-  const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="400" height="320"></canvas></span>';
-  main.innerHTML = `<section class="home-stage"><div class="stage-heading reveal"><img class="stage-logo" src="dgit-logo-transparent.png" alt="" width="1517" height="1037"><h1>DGIT</h1></div><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${curriculum.map(([title],index)=>`<a class="stage-track" href="course.html?id=${index+1}" data-course="${index}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap"><section class="section studio-intro" id="how" data-reveal><p class="eyebrow">How DGIT works</p><h2>Practice on real work. Write better prompts, verify the answers, and protect sensitive information.</h2>${button('practice.html','Try the practice lab &#8599;')}</section><section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" style="--accent:${item.color}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
+  const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="208" height="106"></canvas></span>';
+  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT</span></h1><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap">${homeLearningSections()}<section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  const logo = top.querySelector('.stage-logo img');
+  enableStageLogoTilt(logo);
+  window.playSiteIntro?.(logo);
   const caption = document.querySelector('#stage-caption');
   const defaultCaption = caption.textContent;
   let captionMotion;
@@ -293,7 +584,7 @@ if (page === 'index') {
     captionMotion = caption.animate([{opacity:.35, transform:'translateY(5px)'},{opacity:1, transform:'translateY(0)'}], {duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});
   }
   main.querySelectorAll('[data-symbol]').forEach(link=>{
-    const description = curriculum[link.dataset.course][1];
+    const description = featuredCourses.find(course => course.id === Number(link.dataset.course)).description;
     const show = () => updateCaption(description);
     const reset = () => updateCaption(defaultCaption);
     link.addEventListener('pointerenter',show);
@@ -301,33 +592,147 @@ if (page === 'index') {
     link.addEventListener('pointerleave',()=>{if (document.activeElement!==link) reset();});
     link.addEventListener('blur',()=>{if (!link.matches(':hover')) reset();});
   });
-  animateTrackSymbols(main.querySelectorAll('[data-symbol]'));
+  window.animateCourseSymbols?.(main.querySelectorAll('[data-symbol]'), theme);
 }
 if (page === 'tracks') {
-  main.innerHTML = pageShell(`${intro('Learning tracks','AI for your field','Pick a track to practice the tasks you already work on.')}<div class="grid">${roleCards()}<article class="card"><span class="eyebrow">Coming soon</span><h3>Sales</h3><p>Prepare outreach and follow up on sales calls.</p></article><article class="card"><span class="eyebrow">Coming soon</span><h3>HR</h3><p>Draft onboarding materials and internal communications.</p></article></div><section class="section curriculum"><h2>Course curriculum</h2><p class="lede">Explore the four instructor-led courses behind DGIT. Start with fundamentals and prompting before taking productivity or research.</p><div class="grid curriculum-grid">${curriculum.map(([title,description,project],index)=>`<article class="card" id="course-${index+1}"><h3>${title}</h3><p>${description}</p><p><strong>Final project</strong> &middot; ${project}</p>${button('course.html?id='+(index+1),'Open course',true)}</article>`).join('')}</div></section>`);
+  const techTrack = techTracks.find(track => track.slug === query.get('tech'));
+  if (techTrack) {
+    const {title, outcome, topics, project} = techTrack;
+    document.title = `${title} • DGIT`;
+    main.innerHTML = pageShell(`<a class="btn tech-track-back" href="index.html#tech-tracks">&#8592; All tech tracks</a>
+      ${intro('Tech track', title, outcome)}
+      <section class="panel" aria-labelledby="starter-project"><h2 id="starter-project">Starter project</h2><p>${project}</p></section>
+      <section class="panel" aria-labelledby="track-topics"><h2 id="track-topics">Tools and topics</h2><p>${topics}</p></section>`, true);
+  } else {
+    main.innerHTML = pageShell(`${intro('Learning tracks','AI for your field','Pick a track to practice the tasks you already work on.')}<div class="grid accent-card-grid role-card-grid">${roleCards()}</div><section class="section curriculum" id="curriculum">
+      <h2>Course curriculum</h2>
+      <div class="grid curriculum-grid accent-card-grid">${courseCatalog.map(course => `<article class="card" id="course-${course.id}">
+        <p class="eyebrow">${course.level} &middot; ${course.modules.length} modules</p>
+        <h3>${course.title}</h3><p>${course.description}</p>
+        ${course.projectTitle ? `<p><strong>Final project</strong> &middot; ${course.projectTitle}</p>` : ''}
+        ${button('course.html?id=' + course.id, course.format === 'self-paced' ? 'Open course' : 'View outline', course.format === 'self-paced')}
+      </article>`).join('')}</div>
+    </section>`);
+  }
 }
 if (page === 'start') {
-  main.innerHTML = pageShell(`${intro('Get started','Build your AI playbook','Choose your role, tell us how often you use AI, and set a daily target.')}<form id="setup" class="panel"><label for="role">Your track</label><select id="role" name="role">${Object.entries(roles).map(([id,item])=>`<option value="${id}" ${id===roleKey?'selected':''}>${item.name}</option>`).join('')}</select><label for="level">AI comfort level</label><select id="level" name="level">${['New to AI','Use it sometimes','Use it regularly'].map(level=>`<option ${level===state.level?'selected':''}>${level}</option>`).join('')}</select><fieldset><legend>Daily goal</legend>${[5,10].map(minutes=>`<label><input type="radio" name="goal" value="${minutes}" ${minutes===state.goal?'checked':''}> ${minutes} minutes</label>`).join('')}</fieldset><button class="btn primary">Build my playbook ↗</button></form>${comparison()}`,true);
-  bindComparison(roleKey);
-  document.querySelector('#role').onchange = event => bindComparison(event.target.value);
+  main.innerHTML = pageShell(`${intro('Get started','Build your AI playbook','Choose your role, tell us how often you use AI, and set a daily target.')}
+    <form id="setup" class="panel">
+      <label for="role">Your track</label><select id="role" name="role">${Object.entries(roles).map(([id,item]) => `<option value="${id}" ${id === roleKey ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
+      <label for="level">AI comfort level</label><select id="level" name="level">${Object.keys(comfortLevels).map(level => `<option ${level === getComfortLevel(state.level) ? 'selected' : ''}>${level}</option>`).join('')}</select>
+      <label for="goal">Daily time goal</label><select id="goal" name="goal">${dailyGoals.map(minutes => `<option value="${minutes}" ${minutes === getDailyGoal(state.goal) ? 'selected' : ''}>${minutes} minutes</option>`).join('')}</select>
+      <button class="btn primary">Build my playbook ↗</button>
+    </form>${comparison()}`, true);
+  bindComparison();
   document.querySelector('#setup').onsubmit = event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    Object.assign(state,{role:getRole(form.get('role')), level:form.get('level'),goal:Number(form.get('goal')),started:true});
+    Object.assign(state,{role:getRole(form.get('role')), level:getComfortLevel(form.get('level')),goal:getDailyGoal(form.get('goal')),started:true});
     save();
     event.currentTarget.classList.add('building');
-    const chapters = roles[state.role].modules;
-    event.currentTarget.innerHTML = `<h2 role="status">Building your AI playbook</h2><ul class="assembly" aria-hidden="true">${chapterOrder().map((index,position)=>`<li style="--step:${position}">${chapters[index]}</li>`).join('')}</ul><div class="progress" aria-hidden="true"><span></span></div>`;
+    const {chapters} = buildPlaybook(state.role, state.level);
+    event.currentTarget.innerHTML = `<h2 role="status">Building your AI playbook</h2><ul class="assembly" aria-hidden="true">${chapters.map(({title}, position) => `<li style="--step:${position}">${title}</li>`).join('')}</ul><div class="progress progress-building" aria-hidden="true"></div>`;
     setTimeout(()=>location.href='learn.html',matchMedia('(prefers-reduced-motion: reduce)').matches?0:1450);
   };
 }
-function stats() {
-  return `<div class="stats"><span class="chip">⚡ ${state.xp} XP</span><span class="chip">♥ ${state.hearts} hearts</span><span class="chip">${state.streak}-day streak</span><span class="chip">${state.goal} min / day</span></div>`;
+function progressBar(label, value, max) {
+  return `<progress class="progress" aria-label="${label}" value="${value}" max="${max}"></progress>`;
 }
+
+let sheetReturnFocus;
+dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  sheetReturnFocus?.focus();
+  sheetReturnFocus = undefined;
+});
+
+// Centred dialog for account panels (account.js, profile.js).
 function openDialog(content) {
-  dialog.innerHTML = '<form method="dialog"><button class="btn close" aria-label="Close">×</button></form>'+content;
-  dialog.showModal();
+  dialog.classList.remove('bottom-sheet');
+  dialog.removeAttribute('aria-labelledby');
+  dialog.innerHTML = '<form method="dialog"><button class="btn close" aria-label="Close">×</button></form>' + content;
+  if (!dialog.open) dialog.showModal();
 }
+
+function openSheet(title, content, returnFocus) {
+  dialog.classList.remove('sheet');
+  sheetReturnFocus = returnFocus;
+  dialog.classList.add('bottom-sheet');
+  dialog.setAttribute('aria-labelledby', 'sheet-title');
+  dialog.innerHTML = `<div class="sheet-header">
+    <h2 id="sheet-title" tabindex="-1" autofocus>${title}</h2>
+    <form method="dialog"><button class="btn sheet-close" type="submit" aria-label="Close">×</button></form>
+  </div>${content}`;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector('#sheet-title').focus();
+}
+
+function openFirstLessonReward(returnFocus, preview) {
+  openSheet('You earned 20 XP!', `<p class="eyebrow">First lesson complete</p>
+    <p>Your XP and streak are saved in this browser.</p>
+    ${preview ? `<div class="reward-signup">
+      <p class="eyebrow">Sign-up preview</p>
+      <h3>Save your XP and streak</h3>
+      <fieldset class="reward-signup-options">
+        <legend class="sr-only">Choose a sign-up method</legend>
+        <button class="btn primary" id="reward-google" type="button">Continue with Google</button>
+        <button class="btn" id="reward-email-toggle" type="button" aria-expanded="false" aria-controls="reward-email-form">Continue with email</button>
+        <form id="reward-email-form" hidden>
+          <label for="reward-email">Email address</label>
+          <input id="reward-email" type="email" name="email" autocomplete="email" placeholder="name@example.com" required>
+          <button class="btn primary" type="submit">Continue</button>
+        </form>
+      </fieldset>
+      <p class="reward-signup-status" role="status"></p>
+    </div>` : ''}
+    <form method="dialog"><button class="btn ${preview ? '' : 'primary'}" id="reward-guest" type="submit">Continue as guest</button></form>`, returnFocus);
+
+  if (!preview) return;
+
+  const panel = dialog.querySelector('.reward-signup');
+  const options = panel.querySelector('fieldset');
+  const google = panel.querySelector('#reward-google');
+  const emailToggle = panel.querySelector('#reward-email-toggle');
+  const emailForm = panel.querySelector('#reward-email-form');
+  const status = panel.querySelector('[role="status"]');
+  let failNext = preview === 'error';
+
+  emailToggle.onclick = () => {
+    emailForm.hidden = !emailForm.hidden;
+    emailToggle.setAttribute('aria-expanded', String(!emailForm.hidden));
+    if (!emailForm.hidden) emailForm.elements.email.focus();
+  };
+
+  async function simulateSignup(method, trigger) {
+    if (options.disabled) return;
+    options.disabled = true;
+    options.setAttribute('aria-busy', 'true');
+    status.textContent = method === 'Google' ? 'Connecting to Google…' : 'Checking your email…';
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (!panel.isConnected || !dialog.open) return;
+
+    options.removeAttribute('aria-busy');
+    options.disabled = false;
+    if (failNext) {
+      failNext = false;
+      status.textContent = 'Sign-up couldn’t finish. Try again or continue as a guest.';
+      trigger.focus();
+      return;
+    }
+
+    emailForm.reset();
+    options.hidden = true;
+    status.textContent = `${method} sign-up preview complete. Your progress stays in this browser.`;
+    dialog.querySelector('#reward-guest').focus();
+  }
+
+  google.onclick = () => simulateSignup('Google', google);
+  emailForm.onsubmit = event => {
+    event.preventDefault();
+    simulateSignup('Email', event.submitter ?? emailForm.querySelector('button'));
+  };
+}
+
 function dayKey(date) {
   return [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
 }
@@ -342,58 +747,217 @@ function completeLesson(key,lesson) {
   state.xp+=20;
   completed.push(lesson);
   save();
+  updateShellStats();
 }
-const checks = [
-  {question:'Which prompt gives AI enough direction to produce a usable draft?', options:['Help me with this.','Name the audience, task, and output format.','Make something impressive.'],correct:1},
-  {question:'What should you do when a source detail is missing?',options:['Ask AI to mark the gap for review.','Let AI fill it in silently.','Assume the first answer is accurate.'],correct:0},
-  {question:'Before you use an AI draft at work, what should you check?',options:['Only the formatting.','Whether it sounds confident.','Whether its claims match your source material.'],correct:2}
+const lessonChecks = [
+  {
+    question: 'Which instruction gives AI what it needs for this task?',
+    hint: 'Name the task, the audience, and the output you need. Include any facts or limits the result should respect.',
+    distractor: 'Ask AI to suggest ideas and leave the format up to it.',
+    correct: 1
+  },
+  {
+    question: 'What should you do with the missing or unconfirmed detail?',
+    hint: 'Keep confirmed details separate from gaps. Flag what needs to be checked before anyone relies on it.',
+    distractor: 'Leave out the missing detail without telling the reader.',
+    correct: 0
+  },
+  {
+    question: 'What should you do before sharing or acting on this draft?',
+    hint: 'Compare the draft with the source. Correct unsupported claims and flag anything you still need to verify.',
+    distractor: 'Reread the draft for tone and consistency, then publish it.',
+    correct: 2
+  }
 ];
-function chapterOrder() {
-  return state.level==='Use it regularly'?[2,0,1]:state.level==='Use it sometimes'?[1,0,2]:[0,1,2];
+
+function buildPlaybook(track, comfortLevel) {
+  const {difficulty, order} = comfortLevels[getComfortLevel(comfortLevel)];
+  const {modules} = roles[track];
+  return { difficulty, chapters: order.map(index => ({ ...modules[index], index })) };
 }
+
+function renderCourseProgression() {
+  const courses = courseCatalog.filter(course => course.format === 'self-paced');
+  const started = courses.map(course => ({course, progress: getCourseProgress(course)}))
+    .filter(({progress}) => progress.checks.length > 0);
+  const completed = started.filter(({course, progress}) => courseIsComplete(course, progress))
+    .sort((a, b) => (b.progress.completedAt ?? '').localeCompare(a.progress.completedAt ?? ''));
+  const inProgress = started.filter(({course, progress}) => !courseIsComplete(course, progress));
+  const tintedCourses = new Set(completed.map(({course}) => course.id).sort((a, b) => a - b)
+    .filter((_, index) => index % 3 !== 2));
+  const cardStyles = [
+    'completion-gold completion-lift completion-entry-editorial',
+    'completion-violet completion-tilt completion-entry-editorial',
+    'completion-lime completion-tilt',
+    'completion-orchid completion-lift'
+  ];
+
+  main.innerHTML = pageShell(`<section class="course-progression" aria-labelledby="course-progression-heading">
+    <div class="sectionline">
+      <div><h1 id="course-progression-heading">Course progression</h1>
+        <p class="muted">${completed.length} of ${courses.length} self-paced courses completed</p></div>
+      ${button('tracks.html#curriculum', 'Browse courses')}
+    </div>
+    ${inProgress.length ? `<section class="course-in-progress" aria-labelledby="in-progress-heading">
+      <h2 id="in-progress-heading">In progress</h2>
+      <ul class="course-resume-list" role="list">${inProgress.map(({course, progress}) => `<li>
+        <div><strong>${course.title}</strong><p class="muted">${progress.checks.length} of ${course.modules.length} checks complete</p></div>
+        ${button('course.html?id=' + course.id, 'Resume course')}</li>`).join('')}</ul>
+    </section>` : ''}
+    ${completed.length ? `<section class="completed-courses" aria-labelledby="completed-heading">
+      <h2 id="completed-heading">Completed courses</h2>
+      <ol class="completion-timeline" role="list">
+      ${completed.map(({course, progress}) => `<li class="completion-entry ${cardStyles[(course.id * 3 + 1) % cardStyles.length]}${tintedCourses.has(course.id) ? ' completion-tinted' : ''}">
+        <article class="completion-card">
+          <p class="completion-meta"><span>${progress.completedAt ? courseCompletionDate(progress.completedAt) : 'Course completed'}</span><span>${course.level}</span></p>
+          <h3>${course.title}</h3>
+          <p>${course.modules.length} understanding checks passed</p>
+          <div class="actions">${button('course.html?id=' + course.id, 'Review course')}
+            ${button('course.html?id=' + course.id + '&amp;certificate=1', 'View certificate', true)}</div>
+        </article>
+      </li>`).join('')}
+      </ol></section>` : `<p class="panel completion-empty">Completed courses and their certificates will appear here.</p>`}
+  </section>`);
+
+  const tilt = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+  main.querySelectorAll('.completion-tilt').forEach(entry => {
+    const reset = () => {
+      entry.style.removeProperty('--card-tilt-x');
+      entry.style.removeProperty('--card-tilt-y');
+    };
+    entry.addEventListener('pointermove', event => {
+      if (!tilt.matches || event.pointerType !== 'mouse') return;
+      const {left, top, width, height} = entry.getBoundingClientRect();
+      const x = (event.clientX - left) / width - 0.5;
+      const y = (event.clientY - top) / height - 0.5;
+      entry.style.setProperty('--card-tilt-x', `${-7 * y}deg`);
+      entry.style.setProperty('--card-tilt-y', `${9 * x}deg`);
+    }, {passive: true});
+    entry.addEventListener('pointerleave', reset);
+    entry.addEventListener('pointercancel', reset);
+  });
+}
+
 function renderLearn() {
-  const modules = role.modules;
-  const order = chapterOrder();
+  const {difficulty, chapters} = buildPlaybook(roleKey, state.level);
   const done = state.completed[roleKey] || [];
-  const next = order.find(index=>!done.includes(index));
-  main.innerHTML = pageShell(`${intro('Your playbook',role.name,'Work through your chapters and put each new skill into practice.')}${stats()}<section class="panel"><div class="sectionline"><h2>Chapter selection</h2>${button('start.html?role='+roleKey,'Change track')}</div><progress value="${done.length}" max="${modules.length}" aria-label="Track progress"></progress><p class="muted">${done.length} of ${modules.length} chapters complete · ${state.level}</p><ol class="map">${order.map((index,position)=>`<li class="${index===next?'current':''}"><span class="node" aria-hidden="true">${done.includes(index)?'✓':position+1}</span><strong>${modules[index]}</strong><button type="button" class="btn ${index===next?'primary':''}" data-lesson="${index}" ${index===next||done.includes(index)?'':'disabled'}>${done.includes(index)?'Review':index===next?'Start lesson':'Locked'}</button></li>`).join('')}</ol></section>`,true);
-  main.querySelectorAll('[data-lesson]:enabled').forEach(control=>control.onclick=()=>showLesson(Number(control.dataset.lesson)));
+  const next = chapters.find(chapter => !done.includes(chapter.index))?.index;
+  main.innerHTML = pageShell(`${intro('Your playbook',role.name,'Work through your chapters and put each new skill into practice.')}
+    ${button('progression.html', 'View course progression')}
+    <section class="panel">
+      <h2>Chapter selection</h2>
+      ${progressBar('Track progress', done.length, chapters.length)}
+      <p class="muted">${done.length} of ${chapters.length} chapters complete · ${difficulty} practice</p>
+      <ol class="skill-map" role="list">${chapters.map(({index, title}, position) => {
+        const status = done.includes(index) ? 'complete' : index === next ? 'current' : 'locked';
+        const marker = status === 'complete' ? '✓' : status === 'current' ? position + 1
+          : icon('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z');
+        return `<li class="skill-step ${status}" ${status === 'current' ? 'aria-current="step"' : ''}>
+          <span class="skill-node" aria-hidden="true">${marker}</span>
+          <div class="skill-chapter">
+            <h3>${title}${status === 'complete' ? '<span class="sr-only">, completed</span>' : ''}</h3>
+            <button type="button" class="btn ${status === 'current' ? 'primary' : ''}" data-lesson="${index}" ${status === 'locked' ? 'disabled' : ''}>${status === 'complete' ? 'Review' : status === 'current' ? 'Start lesson' : 'Locked'}</button>
+          </div>
+        </li>`;
+      }).join('')}</ol>
+    </section>`, true);
+  main.querySelectorAll('[data-lesson]:enabled').forEach(control => {
+    control.onclick = () => showLesson(Number(control.dataset.lesson), control);
+  });
 }
-function showLesson(index) {
+function showLesson(index, opener) {
   const review = (state.completed[roleKey] || []).includes(index);
-  const detail = index===2?'Ask AI to flag unsupported claims and compare any numbers with the source.':index===1?'Tell AI to mark missing details as unknown. Review gaps before sending the result.':'Give the model a specific task, enough context, and an output format.';
-  openDialog(`<p class="eyebrow">${role.name} · Lesson</p><h3>${role.modules[index]}</h3><p>${detail}</p><p class="muted">${role.example}</p><button id="check" class="btn primary">Check my understanding</button>`);
-  dialog.querySelector('#check').onclick=()=>{
-    const item=checks[index];
-    dialog.querySelector('#check').outerHTML=`<div class="progress" aria-label="Step 2 of 2"><span style="width:100%"></span></div><p><strong>${item.question}</strong></p><div class="lesson-options">${item.options.map((option,i)=>`<button class="btn" data-option="${i}">${option}</button>`).join('')}</div><p class="feedback" role="status"></p><button class="btn primary" id="finish" disabled>${review?'Close review':'Finish lesson'}</button>`;
-    dialog.querySelectorAll('[data-option]').forEach(control=>control.onclick=()=>{
-      const feedback=dialog.querySelector('.feedback');
-      if (Number(control.dataset.option)===item.correct) {
+  const {difficulty} = buildPlaybook(roleKey, state.level);
+  const lesson = role.modules[index];
+  const check = lessonChecks[index];
+  const choices = [lesson.wrong, check.distractor];
+  choices.splice(check.correct, 0, lesson.answer);
+  if (difficulty === 'Challenge') choices.push(lesson.shortcut);
+  const scenario = `<p>${lesson.scenario}</p>${difficulty === 'Challenge' ? `<p>${lesson.complication}</p>` : ''}`;
+  openSheet(lesson.title, `<p class="eyebrow">${role.name} · ${difficulty} practice</p>
+    ${progressBar('Lesson step', 1, 2)}
+    <div id="lesson-step">${scenario}
+      ${difficulty === 'Guided' ? `<p><strong>Hint</strong> &middot; ${check.hint}</p>` : ''}
+      <button id="check" class="btn primary" type="button">Check my understanding</button>
+    </div>`, opener);
+  dialog.querySelector('#check').onclick = () => {
+    dialog.querySelector('progress').value = 2;
+    dialog.querySelector('#lesson-step').innerHTML = `${scenario}<p id="lesson-question" tabindex="-1"><strong>${check.question}</strong></p>
+      <div class="lesson-options">${choices.map((option, i) => `<button class="btn" type="button" data-option="${i}">${option}</button>`).join('')}</div>
+      <p class="feedback" role="status"></p>
+      <button class="btn primary" id="finish" type="button" disabled>${review ? 'Close review' : 'Finish lesson'}</button>`;
+    dialog.querySelector('#lesson-question').focus();
+    const options = dialog.querySelectorAll('[data-option]');
+    const feedback = dialog.querySelector('.feedback');
+    const finish = dialog.querySelector('#finish');
+    options.forEach(control => control.onclick = () => {
+      window.dgitAccount?.answered?.(roleKey + '-' + (index + 1), Number(control.dataset.option));
+      if (Number(control.dataset.option) === check.correct) {
         feedback.textContent='Correct. You’re ready to finish.';
-        dialog.querySelector('#finish').disabled=false;
-        dialog.querySelectorAll('[data-option]').forEach(option=>option.disabled=true);
-        dialog.querySelector('#finish').focus();
+        finish.disabled = false;
+        options.forEach(option => { option.disabled = true; });
+        finish.focus();
         return;
       }
       if (!review && state.hearts>0) {
         state.hearts--;
         save();
-        renderLearn();
+        updateShellStats();
       }
-      feedback.textContent='Try again. '+detail;
+      feedback.textContent = 'Try again. ' + check.hint;
       control.classList.add('wrong');
-      control.disabled=true;
+      control.disabled = true;
+      dialog.querySelector('[data-option]:enabled').focus();
     });
-    dialog.querySelector('#finish').onclick=()=>{
+    finish.onclick = () => {
+      if (!review) {
+        completeLesson(roleKey,index);
+        renderLearn();
+        window.dgitAccount?.lessonCompleted?.();
+        sheetReturnFocus = main.querySelector('.current [data-lesson]') ?? main.querySelector(`[data-lesson="${index}"]`);
+        if (Object.values(state.completed).flat().length === 1) {
+          // Signed-out learners get the real save-your-progress sheet (#24).
+          if (!window.dgitAccount?.offerSave?.()) openFirstLessonReward(sheetReturnFocus);
+          return;
+        }
+      }
       dialog.close();
-      if (review) return;
-      completeLesson(roleKey,index);
-      renderLearn();
-      if (state.xp===20) openDialog('<p class="eyebrow">First lesson complete</p><h3>You earned 20 XP!</h3><p>Your XP and streak are saved in this browser. You can continue with the next chapter whenever you’re ready.</p><form method="dialog"><button class="btn primary">Keep learning</button></form>');
     };
   };
 }
-if (page==='learn') renderLearn();
+if (page === 'learn') {
+  renderLearn();
+  const signupPreview = query.get('signup-preview');
+  if (signupPreview === 'success' || signupPreview === 'error') {
+    const lesson = main.querySelector('.current [data-lesson]') ?? main.querySelector('[data-lesson]');
+    openFirstLessonReward(lesson, signupPreview);
+  }
+}
+if (page === 'progression') renderCourseProgression();
+if (page === 'leaderboard') {
+  main.innerHTML = pageShell(`
+    <h1>Leaderboard</h1>
+    <section class="panel">
+      <h2>Your XP</h2>
+      <p><strong id="leaderboard-xp"></strong> earned on this device.</p>
+      <p class="muted">Shared rankings aren’t available yet.</p>
+      ${button('learn.html', 'Continue learning', true)}
+    </section>`, true);
+  main.querySelector('#leaderboard-xp').textContent = `${state.xp} XP`;
+}
+if (page === 'profile') {
+  main.innerHTML = pageShell(`
+    <h1>Profile</h1>
+    <section class="panel">
+      <h2>Learning preferences</h2>
+      <dl class="profile-details">
+        <dt>Track</dt><dd>${role.name}</dd>
+        <dt>AI comfort level</dt><dd>${getComfortLevel(state.level)}</dd>
+        <dt>Daily goal</dt><dd>${getDailyGoal(state.goal)} minutes</dd>
+      </dl>
+      ${button('start.html?role=' + roleKey, 'Edit learning preferences')}
+    </section>`, true);
+}
 if (page==='practice') {
   main.innerHTML=pageShell(`${intro('Practice lab','Make a prompt you can reuse','Draft a prompt, check it against the lesson, and save it to your vault.')}<section class="panel"><label for="prompt">Your prompt</label><textarea id="prompt" maxlength="4000" placeholder="Give AI a task, add context, and describe the output you want."></textarea><div class="actions"><button class="btn" id="example-fill">Use a ${role.name} example</button><button class="btn primary" id="save-prompt">Save to vault</button></div><p class="feedback" id="vault-status" role="status"></p></section><section class="panel"><h2>Prompt vault</h2><div id="vault"></div></section>`,true);
   const prompt=document.querySelector('#prompt');

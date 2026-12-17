@@ -674,7 +674,9 @@ function foldCourseProgress() {
       if (!user) { signInPanel('Sign in for AI feedback', 'AI feedback is for signed-in learners. Your progress comes with you.'); return; }
       if (!text) { result.replaceChildren(el('p', 'feedback', 'Write a prompt first.')); box.focus(); return; }
       const done = state.completed[roleKey] ?? [];
-      const index = chapterOrder().find(i => !done.includes(i)) ?? chapterOrder()[0];
+      // Grade against the learner's next lesson, in their playbook's chapter order.
+      const order = buildPlaybook(roleKey, state.level).chapters.map(chapter => chapter.index);
+      const index = order.find(i => !done.includes(i)) ?? order[0];
       const lessonId = `${roleKey}-${index + 1}`;
       gradeButton.disabled = true;
       result.replaceChildren(el('p', 'muted', 'Grading your prompt…'));
@@ -687,7 +689,7 @@ function foldCourseProgress() {
       }
       const heading = el('h3', '', `${reply.score} / 100 · ${reply.passed ? 'Passed' : 'Not yet'}`);
       const summary = el('p', 'muted', reply.passed
-        ? (reply.xp_awarded ? `+${reply.xp_awarded} XP. ${role.modules[index]} complete.` : 'Nice work.')
+        ? (reply.xp_awarded ? `+${reply.xp_awarded} XP. ${role.modules[index]?.title ?? 'Lesson'} complete.` : 'Nice work.')
         : `You lost a heart. Hearts: ${reply.stats.hearts} of 5.`);
       const list = (title, items) => {
         if (!items?.length) return [];

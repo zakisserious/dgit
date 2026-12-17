@@ -31,6 +31,7 @@ Visitors start as guests, with progress saved in the browser. After Lesson 1 the
 | `supabase/functions/grade-prompt/` | AI grading service (Edge Function) |
 | `supabase/functions/delete-account/` | Account deletion (Edge Function) |
 | `supabase/tests/` | Database smoke tests, run by CI |
+| `tests/browser-smoke.mjs` | Opens every page in a browser (guest and signed in, with a fake Supabase) and clicks the main buttons; run by CI |
 | `.github/workflows/` | CI on every push; nightly encrypted backup |
 | `docs/api-contract.md` | API contract: every call, payload and error code |
 | `docs/security-review.md` | Security review (#37): what was checked, what was fixed, open decisions |

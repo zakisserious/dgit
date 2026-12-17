@@ -5,3 +5,4 @@ supabase/.env
 .env.local
 .omc/
 .vercel
+node_modules/

@@ -39,7 +39,7 @@
 
   // Signed out: show this browser's progress and invite sign-in.
   function renderGuest(root) {
-    const lessons = Object.values(state.completed ?? {}).flat().length + Object.values(state.courseModuleProgress ?? {}).flat().length;
+    const lessons = Object.values(state.completed ?? {}).flat().length + Object.values(foldCourseProgress()).flat().length;
     const hero = el('section', 'profile-hero panel');
     hero.append(el('span', 'profile-avatar', '🙂'));
     const who = el('div');

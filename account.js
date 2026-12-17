@@ -2,6 +2,23 @@
 // Loaded after app.js, so it shares app.js's `state`, `save` and `openDialog`.
 // Progress still lives in localStorage; signing in uploads the guest's progress
 // once and merges the account's saved progress back into the browser.
+
+// Course pages keep their checks in 'dgit-course-progress-<id>'; fold them into
+// state.courseModuleProgress (indexed by course id - 1), which app.js still reads.
+function foldCourseProgress() {
+  state.courseModuleProgress ??= {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const id = localStorage.key(i)?.match(/^dgit-course-progress-(\d+)$/)?.[1];
+    if (!id) continue;
+    let checks;
+    try { checks = JSON.parse(localStorage.getItem(localStorage.key(i)))?.checks; } catch {}
+    if (!Array.isArray(checks)) continue;
+    const list = state.courseModuleProgress[Number(id) - 1] ??= [];
+    for (const n of checks) if (Number.isInteger(n) && !list.includes(n)) list.push(n);
+  }
+  return state.courseModuleProgress;
+}
+
 {
   const config = window.DGIT_SUPABASE;
   const client = window.supabase && config ? window.supabase.createClient(config.url, config.publishableKey) : null;
@@ -38,6 +55,7 @@
   // Returns true when the page is about to reload.
   async function syncAfterSignIn() {
     if (state.syncedFor === user.id) return false;
+    foldCourseProgress();
     const guestId = await ensureGuestId();
     const claim = await client.rpc('claim_guest_progress', { guest_id: guestId, progress: state });
     if (claim.error) throw claim.error;
@@ -82,7 +100,7 @@
   }
 
   function savedSummary() {
-    const lessons = [...Object.values(state.completed ?? {}), ...Object.values(state.courseModuleProgress ?? {})]
+    const lessons = [...Object.values(state.completed ?? {}), ...Object.values(foldCourseProgress())]
       .reduce((total, list) => total + list.length, 0);
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
     return `${state.xp} XP, a ${state.streak}-day streak and ${plural(lessons, 'completed lesson')}`;
@@ -340,8 +358,9 @@
 
   function renderAccountButton() {
     const actions = document.querySelector('header .actions');
-    if (!actions) return;
-    actions.querySelector('#account')?.remove();
+    const theme = document.querySelector('header #theme');
+    if (!actions && !theme) return;
+    document.querySelector('header #account')?.remove();
     const control = document.createElement('button');
     control.className = 'btn';
     control.id = 'account';
@@ -350,7 +369,7 @@
       : profile?.display_name ? `${avatars[profile.avatar] ?? ''} ${profile.display_name}`.trim() : 'Account';
     if (user?.email) control.title = 'Signed in as ' + user.email;
     control.onclick = user ? accountPanel : () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.');
-    actions.prepend(control);
+    if (actions) actions.prepend(control); else theme.before(control);
   }
 
   // Called by app.js after Lesson 1. Returns true if it showed the sign-up panel.
@@ -440,7 +459,7 @@
   // recorded by the database. Sends no personal details.
   async function sendFunnelEvents() {
     if (user) return;
-    const lessonDone = [...Object.values(state.completed ?? {}), ...Object.values(state.courseModuleProgress ?? {})].some(list => list.length);
+    const lessonDone = [...Object.values(state.completed ?? {}), ...Object.values(foldCourseProgress())].some(list => list.length);
     const due = [state.started && 'role_picked', lessonDone && 'lesson1_completed']
       .filter(name => name && !(state.sentEvents ?? []).includes(name));
     if (!due.length) return;
@@ -540,14 +559,15 @@
     };
   }
 
-  // Learn page: trophies (#34) and the weekly leaderboard (#31), below the playbook.
+  // Leaderboard page: the weekly leaderboard (#31) and trophies (#34), below the local XP panel.
   async function addLearnExtras() {
-    if (page !== 'learn') return;
+    if (page !== 'leaderboard') return;
     let extras = document.querySelector('#learn-extras');
     if (!extras) {
-      extras = el('div', 'wrap page narrow');
+      extras = el('div');
       extras.id = 'learn-extras';
-      main.after(extras);
+      (main.querySelector('.page') ?? main).append(extras);
+      [...main.querySelectorAll('p.muted')].find(p => p.textContent.includes('aren’t available'))?.remove();
     }
     const [board, trophies] = await Promise.all([
       client.rpc('get_leaderboard', { p_limit: 10 }),

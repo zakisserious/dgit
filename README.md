@@ -21,13 +21,15 @@ Visitors start as guests, with progress saved in the browser. After Lesson 1 the
 | `index.html`, `tracks.html`, `start.html`, `learn.html`, `practice.html`, `course.html` | Pages |
 | `app.js` | Site logic: tracks, lessons, XP, hearts, streaks, vault |
 | `course.js`, `course-lessons.js`, `course-guide.js` | The four courses |
-| `account.js` | Sign-in, welcome step, guest progress sync |
+| `account.js` | Sign-in, welcome step, guest progress sync, AI feedback button, starter prompts, trophies, leaderboard, funnel events |
 | `supabase-config.js` | Supabase project URL and publishable key (public values) |
 | `vendor/` | Supabase JavaScript library |
 | `supabase/migrations/` | Database schema, in order |
 | `supabase/seed.sql` | Tracks and lessons |
 | `supabase/config.jsonc` | Auth settings (site URL, redirects, Google sign-in) |
+| `supabase/functions/grade-prompt/` | AI grading service (Edge Function) |
 | `docs/api-contract.md` | API contract: every call, payload and error code |
+| `docs/security-review.md` | Security review (#37): what was checked, what was fixed, open decisions |
 
 ## Supabase
 
@@ -54,6 +56,34 @@ supabase db push --remote --yes
 
 **Your own copy:** to run the database locally instead (needs Docker), run `supabase start`, then `supabase db reset` to apply the migrations and `seed.sql`.
 
+## AI grading
+
+The `grade-prompt` Edge Function grades learners' prompts with AI. Signed-in learners only; the AI key never reaches the browser. Hearts, per-learner and site-wide daily limits, and a speed limit are checked before any AI call. The limits are in the `app_settings` table; see `docs/api-contract.md` for the rules and error codes.
+
+**Live now in `simulated` mode** (no AI provider, no key). To switch to Gemini, run the Gemini line below; it replaces the setting.
+
+**Choose a grader** with Supabase secrets. Set them in your own terminal, never in code or chat:
+
+```
+# Free rule-based stand-in, for development
+supabase secrets set GRADER_PROVIDER=simulated
+
+# Gemini
+supabase secrets set GRADER_PROVIDER=gemini GEMINI_API_KEY=<key> GEMINI_MODEL=<model id>
+```
+
+Gemini's free tier is for development only: Google may use free-tier prompts to improve its products, and its terms require the paid tier when the app serves people in the UK, EU or Switzerland. Use test prompts only until you switch to a paid key.
+
+**Deploy:** `supabase functions deploy grade-prompt --no-verify-jwt`. The function checks sign-in itself, through the database.
+
+**Test:** `deno test supabase/functions/grade-prompt/`. From the site, signed in, try `await dgitAccount.gradePrompt('finance-1', 'your prompt')` in the browser console.
+
+## Trophies, analytics and data retention
+
+- **Trophies** are awarded by the database; change the catalogue in the `trophies` table.
+- **Funnel:** run `select * from analytics_funnel;` in the Supabase SQL editor to see role picked → Lesson 1 complete → signed up, by week.
+- **Retention:** a nightly job deletes unclaimed guest sessions after 90 days and clears learners' prompt text from `attempts` after 90 days.
+
 ## Known gap
 
-Lessons finished after signing in are saved only in the browser until `submit_attempt` is built. See the open questions at the end of `docs/api-contract.md`.
+Lessons without AI grading that are finished after signing in are saved only in the browser until `submit_attempt` is built. See the open questions at the end of `docs/api-contract.md`.

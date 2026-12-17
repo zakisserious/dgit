@@ -18,14 +18,22 @@ The front-end talks to Supabase with `supabase-js`. Content and your own rows ar
 |---|---|
 | `not_authenticated` | Call needs a signed-in user |
 | `unknown_lesson` | Lesson id not in `lessons` |
-| `no_hearts` | Hearts are 0; wait for the daily refill |
+| `no_hearts` | Hearts are 0; one comes back every 4 hours |
 | `invalid_payload` | Body failed validation |
+| `not_gradable` | Lesson isn't AI-graded (only live role-track lessons are) |
+| `too_fast` | Less than 5 seconds since this learner's last grading |
+| `daily_limit` | This learner used today's 20 gradings (UTC day) |
+| `busy` | The whole site used today's 500 gradings |
+| `grader_unavailable` | The AI failed or timed out; no heart lost, not counted against the learner's day |
+
+Limits live in the `app_settings` table (`select * from app_settings`) and can be changed without code.
 
 ## Shared shapes
 
 ```jsonc
-// Stats: returned after anything that changes progress
-{ "xp": 40, "hearts": 4, "streak": 2, "last_active_day": "2026-12-15" }
+// Stats: returned after anything that changes progress.
+// next_heart_at is null when hearts are full.
+{ "xp": 40, "hearts": 4, "streak": 2, "last_active_day": "2026-12-15", "next_heart_at": "2026-12-15T14:00:00+00:00" }
 
 // Lesson
 { "id": "finance-1", "track_id": "finance", "position": 0, "title": "Variance analysis", "xp_reward": 20 }
@@ -64,7 +72,7 @@ A new account automatically gets a `profiles` row (name from Google, or empty fo
 
 ### Stats only ✅
 ```js
-await supabase.rpc('my_stats')   // { xp, hearts, streak, last_active_day }
+await supabase.rpc('my_stats')   // Stats; also adds any hearts earned since the last refill
 ```
 
 ### Read profile and stats ✅
@@ -118,17 +126,31 @@ await supabase.rpc('submit_attempt', { lesson_id: 'marketing-1', kind: 'multiple
 ```
 A wrong answer costs one heart (`xp_awarded: 0`). XP is awarded only the first time a lesson is completed.
 
-### Grade a prompt (sandbox) 🔨 [AI grading owner]
-Edge Function, so the AI key stays on the server.
+### Grade a prompt (sandbox) ✅ [#21, #23]
+Edge Function `grade-prompt` (`supabase/functions/grade-prompt/`). Signed-in learners only. The AI key stays on the server. From the site, use the helper in `account.js`, which also updates the browser's XP, hearts and completed lessons:
 ```js
-await supabase.functions.invoke('grade-prompt', { body: { lesson_id: 'finance-2', prompt: '…', local_day: '2026-12-15' } })
+const result = await dgitAccount.gradePrompt('finance-2', prompt)   // or:
+await supabase.functions.invoke('grade-prompt', { body: { lesson_id: 'finance-2', prompt: '…', local_day: '2026-12-16' } })
 ```
+`prompt`: 1–2,000 characters. `local_day`: the learner's date, `YYYY-MM-DD`, used for streaks (ignored if more than a day from the server's date).
+
 ```jsonc
+// 200: graded
 { "score": 74, "passed": true,
-  "feedback": { "strengths": ["Names the audience"], "improvements": ["Ask it to cite the source table"] },
+  "feedback": { "strengths": ["You name the audience."], "improvements": ["Ask it to cite the source table."], "grader": "gemini:<model>" },
   "xp_awarded": 20, "lesson_completed": true, "stats": { …Stats } }
+
+// 4xx/5xx: refused or failed (see the error codes above)
+{ "error": { "code": "too_fast", "message": "Wait a few seconds before trying again." } }
+// grader_unavailable also includes "stats"
 ```
-Each grading call costs a heart when it fails, which caps AI spend per user.
+
+Rules:
+- **Pass** is 70 or more. The first pass of a lesson completes it, awards its XP and counts toward the streak. Passing again awards nothing.
+- **Fail** (under 70) costs a heart. At 0 hearts grading is refused, before any AI call.
+- **Order of checks**, all before the AI is called: signed in → lesson exists and is gradable → prompt length → hearts → 5 seconds since the last grading → 20 per learner per day → 500 for the site per day.
+- **Rubric:** a lesson can set its own task and criteria in `lessons.content`: `{ "grading": { "task": "…", "criteria": ["…", "…"] } }`. Otherwise the grader uses the lesson title and the default criteria: specific task, context, output format, verification, on task.
+- **Grader:** set by the `GRADER_PROVIDER` secret: `gemini` (needs `GEMINI_API_KEY` and `GEMINI_MODEL`) or `simulated`, a free rule-based stand-in for development.
 
 ## 6. Prompt Vault ✅
 
@@ -146,7 +168,9 @@ await supabase.from('vault_prompts').delete().eq('id', id)
 // Version history
 await supabase.from('vault_prompt_versions').select('version, body, created_at').eq('prompt_id', id).order('version', { ascending: false })
 ```
-Starter prompts can be read and copied but not edited.
+Starter prompts (`user_id` null) can be read and copied but not edited: 2 per live role track, for example `.is('user_id', null).eq('track_id', 'finance')`. [#29]
+- **Limits:** 500 prompts per learner (the 501st insert is refused with a row-level security error, HTTP 403); the latest 50 versions of each prompt are kept.
+- Starring works on your own prompts. To star a starter prompt, save a copy first.
 
 ## 7. Guest-to-account migration ✅ [#17]
 
@@ -185,9 +209,33 @@ await supabase.rpc('get_leaderboard', { p_track: 'finance', p_limit: 20 })
 [{ "rank": 1, "display_name": "Ana", "avatar": null, "track_id": "marketing", "xp": 60, "is_me": true }]
 ```
 
+## 9. Trophies ✅ [#34]
+
+Awarded by the database whenever progress changes (lesson completed, XP or streak changed, sandbox scored), so no call is needed to earn one. The catalogue is the `trophies` table; add or change trophies with SQL, no code change. Rules: `lessons` completed, total `xp`, current `streak`, role `tracks` fully completed, best `sandbox_score`.
+```js
+await supabase.rpc('my_trophies')   // signed in: every trophy, earned_at null if not earned yet
+await supabase.from('trophies').select('*').order('position')   // anyone: the catalogue
+```
+```jsonc
+[{ "id": "first-lesson", "name": "First steps", "description": "Complete your first lesson.", "icon": "👣", "earned_at": "2026-12-17T10:00:00Z" }]
+```
+
+## 10. Funnel analytics ✅ [#36]
+
+Guests send two events; sign-up is recorded by the database when the account is created. Each guest counts once per event, and unknown events or guest ids are silently ignored. Only `role` is kept from `p_props`. No email, IP address, browser details or prompt text is stored, and browsers can't read the events.
+```js
+await supabase.rpc('log_event', { p_name: 'role_picked', p_guest_id: guestId, p_props: { role: 'finance' } })
+await supabase.rpc('log_event', { p_name: 'lesson1_completed', p_guest_id: guestId })
+```
+The team reads the weekly funnel in the SQL editor: `select * from analytics_funnel;` (role picked → Lesson 1 complete → signed up, plus sign-ups that came from a guest).
+
+## 11. Data retention [#37]
+
+A nightly job (`apply_retention`, 03:00 UTC) deletes unclaimed guest sessions older than 90 days, with their events, and clears learners' prompt text from `attempts` after 90 days. Scores, feedback and XP are kept.
+
 ## Open questions
 
 1. Should course checks award XP? They award 0 today (`course.js`), so the seed sets `xp_reward = 0` for course lessons.
-2. Hearts refill: once a day at midnight local time, or one heart every few hours?
-3. Who owns `submit_attempt` and `grade-prompt`? They're defined here so the front-end can start, but they aren't in tickets #2, #3, #16 or #17.
-4. Until `submit_attempt` exists, lessons finished after signing in are saved only in that browser, and signing out clears them. Sign-in uploads guest progress once (section 7) and copies the account's progress into the browser.
+2. ~~Hearts refill~~ Decided: one heart every 4 hours, up to 5.
+3. ~~Who owns `grade-prompt`?~~ Built under #21 and #23. `submit_attempt` (multiple choice and debugger answers) still needs an owner; it should reuse `refresh_hearts` and the same hearts rules.
+4. Until `submit_attempt` exists, non-AI lessons finished after signing in are saved only in that browser, and signing out clears them. Sign-in uploads guest progress once (section 7) and copies the account's progress into the browser.

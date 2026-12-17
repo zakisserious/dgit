@@ -44,3 +44,23 @@ insert into public.lessons (id, track_id, position, title, xp_reward) values
   ('course-4-3', 'course-4', 2, 'Documents and Files', 0),
   ('course-4-4', 'course-4', 3, 'AI Data Analysis', 0),
   ('course-4-5', 'course-4', 4, 'Knowledge Management and Extraction', 0);
+
+-- Starter prompts for the Prompt Vault (same rows as migration 20261217090000).
+insert into public.vault_prompts (id, user_id, track_id, title, body)
+select v.id::uuid, null, v.track_id, v.title, v.body
+from (values
+  ('5a2e0000-0000-4000-8000-000000000001', 'marketing', 'Launch email',
+   'Draft a launch email for returning customers about [product]. Use a warm tone, stay under 120 words, include one clear call to action, and flag any claim that needs evidence.'),
+  ('5a2e0000-0000-4000-8000-000000000002', 'marketing', 'Customer feedback themes',
+   'Here are [number] customer comments about [product]. Group them into up to five themes, give each theme a one-line summary and a count, and quote one comment per theme word for word. Do not invent comments.'),
+  ('5a2e0000-0000-4000-8000-000000000003', 'finance', 'Budget variance summary',
+   'Summarize the three largest budget variances in this table. For each, show the budget and actual figures from the table, the difference, and one question to ask the budget owner. Do not estimate figures that are not in the table.'),
+  ('5a2e0000-0000-4000-8000-000000000004', 'finance', 'Report in plain words',
+   'Rewrite this finance report summary for a non-finance manager. Keep every number exactly as written, explain any term a manager might not know in one short sentence, and stay under 200 words.'),
+  ('5a2e0000-0000-4000-8000-000000000005', 'project', 'Meeting notes to action log',
+   'Turn these meeting notes into an action log with columns: action, owner, due date, status. Mark any missing owner or date as "unassigned". List open decisions separately at the end.'),
+  ('5a2e0000-0000-4000-8000-000000000006', 'project', 'Weekly status update',
+   'Write a weekly status update for [project] from these notes. Use three headings: done this week, next week, risks and blockers. Keep it under 150 words and mark anything you are unsure of with [check].')
+) v(id, track_id, title, body)
+join public.tracks t on t.id = v.track_id
+on conflict (id) do nothing;

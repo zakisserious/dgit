@@ -510,7 +510,7 @@ const techTracks = [
 ];
 
 function homeLearningSections() {
-  return `<section class="section studio-intro" id="how" aria-labelledby="how-heading">
+  return `<div class="wrap"><section class="section studio-intro" id="how" aria-labelledby="how-heading">
     <div class="method-copy">
       <h2 id="how-heading">How DGIT works</h2>
       <p class="method-lead">Learn AI by doing the work.</p>
@@ -521,8 +521,10 @@ function homeLearningSections() {
       <li><a href="practice.html"><div><h3>Practice with feedback</h3><p>Try realistic tasks, improve your prompts, and check AI outputs.</p></div><span aria-hidden="true">&#8599;</span></a></li>
       <li><a href="learn.html"><div><h3>See your progress</h3><p>Complete chapters and see what’s next on your skill map.</p></div><span aria-hidden="true">&#8599;</span></a></li>
     </ol>
-  </section>
-  <section class="section tech-tracks" id="tech-tracks" aria-labelledby="tech-tracks-heading">
+  </section></div>
+  <section class="tech-tracks" id="tech-tracks" aria-labelledby="tech-tracks-heading">
+    <canvas class="binary-background" aria-hidden="true"></canvas>
+    <div class="wrap section tech-track-content">
     <h2 id="tech-tracks-heading">Tech tracks</h2>
     <p class="muted">Find a project you’d like to build and explore the tools you’ll need.</p>
     <div class="tech-track-grid accent-card-grid">
@@ -532,7 +534,7 @@ function homeLearningSections() {
         <p class="tech-track-topics">${topics}</p>
         <span class="tech-track-action">Explore track <span aria-hidden="true">&#8599;</span></span>
       </a>`).join('')}
-    </div>
+    </div></div>
   </section>`;
 }
 
@@ -562,11 +564,128 @@ function enableStageLogoTilt(image) {
   hover.addEventListener('change', resetTilt);
 }
 
+function enableWordmarkDock(heading, header) {
+  const destination = header.querySelector('.home-wordmark-destination');
+  const wordmark = header.querySelector('.home-docked-wordmark');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let frame;
+  let progress = 0;
+  let lastFrame;
+
+  function update(timestamp) {
+    frame = undefined;
+    const scroll = Math.max(0, window.scrollY);
+    const source = heading.getBoundingClientRect();
+    const target = destination.getBoundingClientRect();
+    const distance = Math.max(420, Math.min(720, source.height * 3.2));
+    const intended = reducedMotion.matches ? Number(scroll > 0) : Math.min(1, scroll / distance);
+    const elapsed = lastFrame === undefined ? 16 : Math.max(0, Math.min(50, timestamp - lastFrame));
+    lastFrame = timestamp;
+    progress = reducedMotion.matches
+      ? intended
+      : progress + (intended - progress) * (1 - Math.exp(-elapsed / 85));
+    if (Math.abs(intended - progress) < 0.001) progress = intended;
+    const moving = (scroll > 0 || progress > 0) && source.width > 0;
+
+    header.classList.toggle('has-docked-wordmark', moving && progress === 1);
+    heading.classList.toggle('wordmark-in-transit', moving);
+    wordmark.hidden = !moving;
+    if (!moving) return;
+
+    const eased = progress * progress * (3 - 2 * progress);
+    const scale = 1 + (target.width / source.width - 1) * eased;
+    const x = source.left + (target.left - source.left) * eased;
+    const startTop = source.top + scroll;
+    const y = startTop + (target.top - startTop) * eased;
+    wordmark.style.width = `${source.width}px`;
+    wordmark.style.height = `${source.height}px`;
+    wordmark.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+    if (progress !== intended) scheduleUpdate();
+  }
+
+  function scheduleUpdate() {
+    if (frame === undefined) frame = requestAnimationFrame(update);
+  }
+
+  window.addEventListener('scroll', scheduleUpdate, {passive: true});
+  window.addEventListener('resize', scheduleUpdate);
+  window.addEventListener('pageshow', scheduleUpdate);
+  reducedMotion.addEventListener('change', scheduleUpdate);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(scheduleUpdate).observe(heading);
+  }
+  update(performance.now());
+}
+
+function enableHorizonMotion(horizon) {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let squash = 1;
+  let shift = 0;
+  let squashVelocity = 0;
+  let shiftVelocity = 0;
+  let frame;
+  let lastFrame;
+
+  function update(timestamp) {
+    frame = undefined;
+    const position = horizon.getBoundingClientRect();
+    const viewport = window.innerHeight;
+    const start = Math.max(0, position.top + window.scrollY - viewport / 2);
+    const end = position.bottom + window.scrollY - viewport * 0.35;
+    const progress = Math.max(0, Math.min(1, (window.scrollY - start) / Math.max(1, end - start)));
+    const compression = Math.sin(Math.PI * progress);
+    const release = Math.max(0, (progress - 0.7) / 0.3);
+    const targetSquash = reducedMotion.matches ? 1 : 1 - 0.38 * compression;
+    const targetShift = reducedMotion.matches ? 0 : -8 * compression - 30 * Math.sin(Math.PI * release);
+    const elapsed = lastFrame === undefined ? 1 / 60 : Math.min(0.04, Math.max(0, (timestamp - lastFrame) / 1000));
+    lastFrame = timestamp;
+
+    if (reducedMotion.matches) {
+      squash = 1;
+      shift = squashVelocity = shiftVelocity = 0;
+    } else {
+      const steps = Math.max(1, Math.ceil(elapsed * 120));
+      const dt = elapsed / steps;
+      for (let i = 0; i < steps; i++) {
+        squashVelocity += ((targetSquash - squash) * 125 - squashVelocity * 12) * dt;
+        shiftVelocity += ((targetShift - shift) * 125 - shiftVelocity * 12) * dt;
+        squash += squashVelocity * dt;
+        shift += shiftVelocity * dt;
+      }
+    }
+
+    const settled = Math.abs(targetSquash - squash) < 0.001 && Math.abs(squashVelocity) < 0.005
+      && Math.abs(targetShift - shift) < 0.1 && Math.abs(shiftVelocity) < 0.5;
+    if (settled) {
+      squash = targetSquash;
+      shift = targetShift;
+      squashVelocity = shiftVelocity = 0;
+      lastFrame = undefined;
+    }
+    horizon.style.setProperty('--horizon-squash', squash);
+    horizon.style.setProperty('--horizon-stretch', 1 + (1 - squash) * 0.2);
+    horizon.style.setProperty('--horizon-shift', `${shift}px`);
+    if (!settled) scheduleUpdate();
+  }
+
+  function scheduleUpdate() {
+    if (frame === undefined) frame = requestAnimationFrame(update);
+  }
+
+  window.addEventListener('scroll', scheduleUpdate, {passive: true});
+  window.addEventListener('resize', scheduleUpdate);
+  window.addEventListener('pageshow', scheduleUpdate);
+  reducedMotion.addEventListener('change', scheduleUpdate);
+  scheduleUpdate();
+}
+
 if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
   top.className = 'home-header';
   top.innerHTML = `<div class="stage-logo"><div class="stage-logo-art"><img src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div>
+    <span class="home-wordmark-destination" aria-hidden="true"></span>
+    <div class="home-docked-wordmark dgit-wordmark" aria-hidden="true" hidden><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></div>
     <div class="home-controls">
       <button class="btn binary-toggle" type="button" aria-label="Pause background animation" title="Pause background animation" hidden>
         <span data-binary-icon="pause">${icon('M9 5v14m6-14v14')}</span>
@@ -575,14 +694,16 @@ if (page === 'index') {
     </div>`;
   top.querySelector('.home-controls').append(theme);
   header.replaceChildren(top);
-  window.startBinaryBackground?.(document.querySelector('.binary-background'), top.querySelector('.binary-toggle'), theme);
   const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
   const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="208" height="106"></canvas></span>';
-  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT</span></h1><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap">${homeLearningSections()}<section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></h1><p class="home-tagline">Learn AI for the work you do.</p><div class="home-horizon" aria-hidden="true"></div><section class="stage-courses wrap" id="home-courses" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section>${homeLearningSections()}<div class="wrap"><section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  window.startBinaryBackground?.(main.querySelector('.binary-background'), top.querySelector('.binary-toggle'), theme);
   const logo = top.querySelector('.stage-logo img');
   enableStageLogoTilt(logo);
   window.playSiteIntro?.(main.querySelector('.home-wordmark'), wordmarkLetters);
+  enableWordmarkDock(main.querySelector('.home-wordmark'), header);
+  enableHorizonMotion(main.querySelector('.home-horizon'));
   const caption = document.querySelector('#stage-caption');
   const defaultCaption = caption.textContent;
   let captionMotion;
@@ -788,11 +909,11 @@ function buildPlaybook(track, comfortLevel) {
 
 function renderCourseProgression() {
   const courses = courseCatalog.filter(course => course.format === 'self-paced');
-  const started = courses.map(course => ({course, progress: getCourseProgress(course)}))
-    .filter(({progress}) => progress.checks.length > 0);
-  const completed = started.filter(({course, progress}) => courseIsComplete(course, progress))
-    .sort((a, b) => (b.progress.completedAt ?? '').localeCompare(a.progress.completedAt ?? ''));
-  const inProgress = started.filter(({course, progress}) => !courseIsComplete(course, progress));
+  const entries = courses.map(course => {
+    const progress = getCourseProgress(course);
+    return {course, progress, complete: courseIsComplete(course, progress)};
+  });
+  const completed = entries.filter(entry => entry.complete);
   const tintedCourses = new Set(completed.map(({course}) => course.id).sort((a, b) => a - b)
     .filter((_, index) => index % 3 !== 2));
   const cardStyles = [
@@ -808,29 +929,72 @@ function renderCourseProgression() {
         <p class="muted">${completed.length} of ${courses.length} self-paced courses completed</p></div>
       ${button('tracks.html#curriculum', 'Browse courses')}
     </div>
-    ${inProgress.length ? `<section class="course-in-progress" aria-labelledby="in-progress-heading">
-      <h2 id="in-progress-heading">In progress</h2>
-      <ul class="course-resume-list" role="list">${inProgress.map(({course, progress}) => `<li>
-        <div><strong>${course.title}</strong><p class="muted">${progress.checks.length} of ${course.modules.length} checks complete</p></div>
-        ${button('course.html?id=' + course.id, 'Resume course')}</li>`).join('')}</ul>
-    </section>` : ''}
-    ${completed.length ? `<section class="completed-courses" aria-labelledby="completed-heading">
-      <h2 id="completed-heading">Completed courses</h2>
-      <ol class="completion-timeline" role="list">
-      ${completed.map(({course, progress}) => `<li class="completion-entry ${cardStyles[(course.id * 3 + 1) % cardStyles.length]}${tintedCourses.has(course.id) ? ' completion-tinted' : ''}">
-        <article class="completion-card">
-          <p class="completion-meta"><span>${progress.completedAt ? courseCompletionDate(progress.completedAt) : 'Course completed'}</span><span>${course.level}</span></p>
-          <div class="completion-card-heading"><h3>${course.title}</h3>${pixelIcon('certificate.png')}</div>
-          <p>${course.modules.length} understanding checks passed</p>
-          <div class="actions">${button('course.html?id=' + course.id, 'Review course')}
-            ${button('course.html?id=' + course.id + '&amp;certificate=1', 'View certificate', true)}</div>
-        </article>
-      </li>`).join('')}
-      </ol></section>` : `<p class="panel completion-empty">Completed courses and their certificates will appear here.</p>`}
+    <p class="course-tree-intro muted">Complete the understanding checks in each course to unlock its certificate.</p>
+    <div class="course-tree" style="--branch-count:${entries.length}">
+      <div class="course-tree-art" aria-hidden="true">
+        <div class="course-tree-crown"></div>
+        <div class="course-tree-trunk">${entries.map(() => '<span class="course-tree-segment"></span>').join('')}</div>
+        <div class="course-tree-root"></div>
+      </div>
+      <ol class="course-tree-branches" role="list">
+        ${entries.slice().reverse().map(({course, progress, complete}, index) => {
+          const active = progress.checks.length > 0;
+          const status = complete ? 'complete' : active ? 'active' : 'locked';
+          const courseLink = 'course.html?id=' + course.id;
+          const certificateStyle = complete
+            ? ' completion-entry ' + cardStyles[(course.id * 3 + 1) % cardStyles.length] + (tintedCourses.has(course.id) ? ' completion-tinted' : '')
+            : '';
+          return `<li class="course-branch ${status}" style="--branch-row:${index + 1}">
+            <div class="course-branch-arm" aria-hidden="true">
+              <div class="tree-branch-growth">
+                <span class="tree-branch-wood"></span>
+              </div>
+            </div>
+            <div class="branch-card-reveal${certificateStyle}">
+            ${complete ? `<article class="completion-card">
+              <p class="completion-meta"><span>${progress.completedAt ? courseCompletionDate(progress.completedAt) : 'Course completed'}</span><span>${course.level}</span></p>
+              <div class="completion-card-heading"><h3>${course.title}</h3>${pixelIcon('certificate.png')}</div>
+              <p>${course.modules.length} understanding checks passed</p>
+              <div class="actions">${button(courseLink, 'Review course')}
+                ${button(courseLink + '&amp;certificate=1', 'View certificate', true)}</div>
+            </article>` : `<article class="course-branch-card">
+              <div class="course-branch-heading">
+                <h2>${course.title}</h2>
+                ${pixelIcon('lock.svg')}
+              </div>
+              <p class="course-branch-status">${active ? 'In progress' : 'Not started'}</p>
+              ${progressBar(course.title + ' progress', progress.checks.length, course.modules.length)}
+              <p class="muted">${progress.checks.length} of ${course.modules.length} understanding checks complete</p>
+              <div class="actions">${button(courseLink, active ? 'Resume course' : 'Start course', true)}</div>
+            </article>`}
+            </div>
+          </li>`;
+        }).join('')}
+      </ol>
+    </div>
   </section>`);
 
+  const branches = main.querySelectorAll('.course-branch');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    main.querySelector('.course-tree-branches').classList.add('tree-reveal-enabled');
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('branch-discovered');
+        observer.unobserve(entry.target);
+      }
+    }, {threshold: 0.18, rootMargin: '0px 0px -5% 0px'});
+    for (const branch of branches) {
+      observer.observe(branch);
+      branch.addEventListener('focusin', () => {
+        branch.classList.add('branch-discovered');
+        observer.unobserve(branch);
+      }, {once: true});
+    }
+  }
+
   const tilt = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
-  main.querySelectorAll('.completion-tilt').forEach(entry => {
+  main.querySelectorAll('.branch-card-reveal').forEach(entry => {
     const reset = () => {
       entry.style.removeProperty('--card-tilt-x');
       entry.style.removeProperty('--card-tilt-y');

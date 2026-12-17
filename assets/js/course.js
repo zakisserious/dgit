@@ -9,6 +9,22 @@ let passed;
 let selected;
 document.title = course.title + ' | DGIT';
 
+function addCertificatePetals() {
+  const field = document.createElement('div');
+  field.className = 'certificate-petal-field';
+  field.setAttribute('aria-hidden', 'true');
+  const randomBetween = (min, max) => min + Math.random() * (max - min);
+  field.innerHTML = Array.from({length: 38}, (_, index) => {
+    const direction = index % 5 === 0 ? -1 : 1;
+    const travel = randomBetween(18, 56) * direction;
+    const start = randomBetween(direction < 0 ? 0 : -42, direction < 0 ? 142 : 100);
+    const duration = randomBetween(12, 25);
+    const spin = randomBetween(3, 7);
+    return `<span class="certificate-petal-drift" style="--petal-start:${start.toFixed(1)}%;--petal-travel:${travel.toFixed(1)}vw;--petal-sway:${randomBetween(12, 56).toFixed(1)}px;--petal-duration:${duration.toFixed(1)}s;--petal-delay:-${randomBetween(0, duration).toFixed(1)}s;--petal-size:${randomBetween(8, 17).toFixed(1)}px;--petal-spin:${spin.toFixed(1)}s;--petal-opacity:${randomBetween(.4, .85).toFixed(2)}"><span class="certificate-petal"></span></span>`;
+  }).join('');
+  document.body.append(field);
+}
+
 function renderCourseCertificate() {
   const historyLink = button('progression.html', 'Back to course progression');
   if (!requestedCourse) {
@@ -29,7 +45,10 @@ function renderCourseCertificate() {
   document.body.classList.add('printing-certificate');
   main.innerHTML = pageShell(`<div class="actions certificate-actions">${historyLink}${courseLink}
       <button type="button" class="btn primary" id="print-certificate">Print certificate</button></div>
-    <article class="course-certificate" aria-labelledby="certificate-heading">
+    <div class="certificate-display">
+      <img class="certificate-blossom certificate-blossom-top" src="assets/img/certificate-blossom.png" alt="" aria-hidden="true">
+      <img class="certificate-blossom certificate-blossom-bottom" src="assets/img/certificate-blossom.png" alt="" aria-hidden="true">
+      <article class="course-certificate" aria-labelledby="certificate-heading">
       <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="84" height="57">${pixelIcon('certificate.png')}</div>
       <p class="eyebrow">DGIT</p>
       <h1 id="certificate-heading">Certificate of completion</h1>
@@ -37,8 +56,10 @@ function renderCourseCertificate() {
       <p>All ${progress.checks.length} understanding checks passed.</p>
       ${progress.completedAt ? `<p>Completed ${courseCompletionDate(progress.completedAt)}</p>` : ''}
       <p class="certificate-icon-credit"><a href="https://streamlinehq.com">Icons by Streamline</a></p>
-    </article>`, true);
+      </article>
+    </div>`, true);
   main.querySelector('#print-certificate').onclick = () => window.print();
+  addCertificatePetals();
 }
 
 function renderCoursePreview() {

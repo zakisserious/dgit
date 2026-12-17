@@ -44,14 +44,23 @@
 
   // Signed out: this browser's progress and a reason to sign in.
   function renderGuest(root) {
+    const account = window.dgitAccount;
     const lessons = Object.values(state.completed ?? {}).flat().length + Object.values(foldCourseProgress()).flat().length;
     const hero = el('section', 'profile-hero panel');
-    hero.append(el('span', 'avatar avatar-xl', '🙂'));
+    const photo = el('button', 'avatar-edit');
+    photo.type = 'button';
+    photo.setAttribute('aria-label', 'Change profile icon');
+    photo.append(account?.avatarNode({avatar: state.guestAvatar}, 'avatar avatar-xl') ?? el('span', 'avatar avatar-xl', '🙂'),
+      el('span', 'avatar-edit-badge', '✎'));
+    photo.disabled = !account;
+    photo.onclick = edit;
+    hero.append(photo);
     const who = el('div', 'profile-who');
     who.append(el('p', 'eyebrow', 'Your profile'), el('h1', '', 'Guest learner'),
       el('p', 'muted', 'Your progress is saved in this browser only. Sign in to keep it everywhere.'));
     const actions = el('div', 'actions');
-    actions.append(button('Sign in or create an account', 'btn primary', () => window.dgitAccount?.signIn()));
+    actions.append(button('Sign in or create an account', 'btn primary', () => account?.signIn()));
+    if (account) actions.append(button('Edit profile', 'btn', edit));
     who.append(actions);
     hero.append(who);
     const tiles = el('div', 'stat-tiles');
@@ -61,6 +70,40 @@
     for (const text of ['Your progress on every device', 'A profile photo and a place on the weekly leaderboard', 'Trophies as you learn', 'AI feedback on your prompts'])
       perks.append(el('li', '', text));
     root.replaceChildren(hero, tiles, panel('With an account you also get', perks));
+    currentEdit = edit;
+
+    function edit() {
+      if (root.querySelector('.profile-edit')) return;
+      const editor = el('section', 'panel profile-edit');
+      const form = el('form', 'profile-form');
+      const selected = account.isAvatarChoice(state.guestAvatar) ? state.guestAvatar : 'pixel-aliens';
+      const preview = account.avatarNode({avatar: selected}, 'avatar avatar-xl');
+      const picker = account.createAvatarPicker(selected);
+      const formActions = el('div', 'actions form-actions');
+      const submit = el('button', 'btn primary', 'Save icon');
+      submit.type = 'submit';
+      const close = () => renderGuest(root);
+      formActions.append(submit, button('Cancel', 'btn', close));
+      form.append(preview, picker, formActions);
+      picker.addEventListener('change', event => {
+        if (event.target.name !== 'avatar') return;
+        const icon = account.avatarNode({avatar: event.target.value});
+        preview.replaceChildren(...icon.childNodes);
+      });
+      form.onsubmit = event => {
+        event.preventDefault();
+        const chosen = new FormData(form).get('avatar');
+        if (!account.isAvatarChoice(chosen)) return;
+        state.guestAvatar = chosen;
+        save();
+        close();
+      };
+      editor.append(el('h2', '', 'Edit profile'), el('p', 'muted', 'Your icon is saved in this browser.'), form);
+      hero.hidden = true;
+      hero.after(editor);
+      picker.querySelector('[name=avatar]:checked')?.focus({preventScroll: true});
+      editor.scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    }
   }
 
   async function renderAccount(root) {
@@ -96,9 +139,9 @@
     const hero = el('section', 'profile-hero panel');
     const photo = el('button', 'avatar-edit');
     photo.type = 'button';
-    photo.setAttribute('aria-label', 'Change profile photo');
+    photo.setAttribute('aria-label', 'Change profile photo or icon');
     photo.append(account.avatarNode(profile, 'avatar avatar-xl'), el('span', 'avatar-edit-badge', '📷'));
-    photo.onclick = () => edit();
+    photo.onclick = () => edit(true);
     const who = el('div', 'profile-who');
     const facts = el('div', 'profile-facts');
     for (const fact of [myTrack?.name, profile.ai_level, profile.daily_goal_min && `${profile.daily_goal_min} min a day`].filter(Boolean))
@@ -217,7 +260,7 @@
     root.replaceChildren(hero, tiles, columns, settings);
 
     // Edit inline, in place of the hero card.
-    function edit() {
+    function edit(focusAvatar = false) {
       if (root.querySelector('.profile-edit')) return;
       const editor = el('section', 'panel profile-edit');
       editor.append(el('h2', '', 'Edit profile'));
@@ -228,7 +271,10 @@
       const close = () => { history.replaceState(null, '', location.pathname + location.search); render(); };
       profileForm.addEventListener('saved', close);
       profileForm.querySelector('#profile-cancel').onclick = close;
-      profileForm.querySelector('#profile-name').focus();
+      const focusTarget = focusAvatar
+        ? profileForm.querySelector('[name=avatar]:checked')
+        : profileForm.querySelector('#profile-name');
+      focusTarget?.focus({preventScroll: true});
       editor.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     if (location.hash === '#edit') edit();

@@ -88,6 +88,52 @@ function foldCourseProgress() {
   }
 
   const avatars = { fox: '🦊', panda: '🐼', owl: '🦉', bee: '🐝', lion: '🦁', octopus: '🐙' };
+  const pixelAvatars = {
+    "pixel-aliens": "Alien",
+    "pixel-balloon-dog-toy": "Balloon dog",
+    "pixel-bear": "Bear",
+    "pixel-big-beef-burger-food-sanwich": "Burger",
+    "pixel-blue-whale-sea-animal": "Blue whale",
+    "pixel-buffalo": "Buffalo",
+    "pixel-cat": "Cat",
+    "pixel-chess-knight": "Chess knight",
+    "pixel-chess-pawn": "Chess pawn",
+    "pixel-chess-rook": "Chess rook",
+    "pixel-clownfish-sea-animal": "Clownfish",
+    "pixel-cute-bunny-rabbit-toy": "Bunny",
+    "pixel-cute-cat-pet": "Cute cat",
+    "pixel-cute-panda-bear-toy": "Panda",
+    "pixel-desert-donut": "Donut",
+    "pixel-dinosaur-long-neck-plant": "Long-neck dinosaur",
+    "pixel-dinosaur-skull-fossil": "Dinosaur fossil",
+    "pixel-dinosaur-toy-pteranodon": "Pteranodon",
+    "pixel-dinosaur-toy-trex": "T. rex",
+    "pixel-dinosaur-toy-triceratop": "Triceratops",
+    "pixel-dog": "Dog",
+    "pixel-dog-wearing-scarf": "Dog with scarf",
+    "pixel-dolphin-sea-animal": "Dolphin",
+    "pixel-drugs-cannabis": "Cannabis leaf",
+    "pixel-fish-bone": "Fish bone",
+    "pixel-flying-honey-bee-insect-animal": "Honey bee",
+    "pixel-frog": "Frog",
+    "pixel-frog-face": "Frog face",
+    "pixel-fruit-cherry": "Cherries",
+    "pixel-gorilla": "Gorilla",
+    "pixel-green-tea-roll-cake-food-bakery": "Green tea cake",
+    "pixel-hand-fuck-middle-finger": "Hand gesture",
+    "pixel-jellyfish-sea-animal": "Jellyfish",
+    "pixel-octopus-sea-animal": "Octopus",
+    "pixel-ox": "Ox",
+    "pixel-pixel-art-skeleton-zombie": "Skeleton",
+    "pixel-rabbit-1": "Rabbit",
+    "pixel-rabbit-2": "Rabbit 2",
+    "pixel-sea-shell-item": "Seashell",
+    "pixel-sea-turtle-animal": "Sea turtle",
+    "pixel-sea-weed-plant": "Seaweed",
+    "pixel-shark-animal": "Shark",
+    "pixel-starfish-sea": "Starfish",
+    "pixel-stool": "Stool"
+  };
   const levels = ['New to AI', 'Use it sometimes', 'Use it regularly'];
   const escape = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   let profile = null;
@@ -106,7 +152,31 @@ function foldCourseProgress() {
     return `${state.xp} XP, a ${state.streak}-day streak and ${plural(lessons, 'completed lesson')}`;
   }
 
-  // Profile photo or emoji avatar, as an element (text never goes through innerHTML).
+  const pixelAvatarPath = key => Object.hasOwn(pixelAvatars, key)
+    ? 'assets/img/avatars/' + key.slice(6) + '.png'
+    : null;
+  const isAvatarChoice = key => Object.hasOwn(pixelAvatars, key) || Object.hasOwn(avatars, key);
+
+  function avatarPickerContents(avatar) {
+    const option = (key, label, artwork) => `<label title="${escape(label)}">
+      <input type="radio" name="avatar" value="${key}" ${key === avatar ? 'checked' : ''}>
+      <span class="avatar-option" aria-hidden="true">${artwork}</span><span class="sr-only">${escape(label)}</span>
+    </label>`;
+    return `<legend>Choose your profile icon</legend>
+      <div class="avatar-icon-options">${Object.entries(pixelAvatars).map(([key, label]) =>
+        option(key, label, `<img src="${pixelAvatarPath(key)}" alt="" width="48" height="48">`)).join('')}</div>
+      <p class="muted avatar-picker-caption">Classic avatars</p>
+      <div class="avatar-icon-options">${Object.entries(avatars).map(([key, emoji]) => option(key, key, emoji)).join('')}</div>`;
+  }
+
+  function createAvatarPicker(avatar) {
+    const picker = document.createElement('fieldset');
+    picker.className = 'avatar-picker';
+    picker.innerHTML = avatarPickerContents(avatar);
+    return picker;
+  }
+
+  // Profile photo or preset avatar, as an element.
   function avatarNode(person, className = 'avatar') {
     const box = document.createElement('span');
     box.className = className;
@@ -116,7 +186,17 @@ function foldCourseProgress() {
       img.alt = '';
       img.loading = 'lazy';
       box.append(img);
-    } else box.textContent = avatars[person?.avatar] ?? '🙂';
+    } else {
+      const path = pixelAvatarPath(person?.avatar);
+      if (path) {
+        const img = document.createElement('img');
+        img.className = 'avatar-pixel-icon';
+        img.src = path;
+        img.alt = '';
+        img.loading = 'lazy';
+        box.append(img);
+      } else box.textContent = avatars[person?.avatar] ?? '🙂';
+    }
     return box;
   }
 
@@ -174,7 +254,9 @@ function foldCourseProgress() {
     const track = profile.track_id && roles[profile.track_id] ? profile.track_id : getRole(state.role);
     const level = profile.ai_level ?? (levels.includes(state.level) ? state.level : levels[0]);
     const goal = profile.daily_goal_min ?? (state.goal === 10 ? 10 : 5);
-    const avatar = profile.avatar ?? 'fox';
+    const avatar = isAvatarChoice(profile.avatar) ? profile.avatar
+      : isAvatarChoice(state.guestAvatar) ? state.guestAvatar : 'fox';
+    let useIcon = !profile.avatar_url;
     const form = document.createElement('form');
     form.className = 'profile-form';
     form.noValidate = true;
@@ -191,8 +273,7 @@ function foldCourseProgress() {
           <p class="muted" id="photo-status" role="status">Square crop, shown on your profile and the leaderboard.</p>
         </div>
       </div>
-      <fieldset class="avatar-picker"><legend>No photo? Pick an emoji</legend>${Object.entries(avatars).map(([key, emoji]) =>
-        `<label><input type="radio" name="avatar" value="${key}" ${key === avatar ? 'checked' : ''}><span aria-hidden="true">${emoji}</span><span class="sr-only">${key}</span></label>`).join('')}</fieldset>
+      <fieldset class="avatar-picker">${avatarPickerContents(avatar)}</fieldset>
       <div class="field">
         <label for="profile-name">Display name</label>
         <input id="profile-name" name="display_name" required minlength="2" maxlength="40" autocomplete="nickname" value="${escape(profile.display_name)}">
@@ -219,11 +300,21 @@ function foldCourseProgress() {
     const removeButton = form.querySelector('#photo-remove');
     const showPhoto = () => {
       const chosen = form.querySelector('[name=avatar]:checked')?.value ?? avatar;
-      preview.replaceChildren(...avatarNode({ avatar: chosen, avatar_url: profile.avatar_url }).childNodes);
+      preview.replaceChildren(...avatarNode({ avatar: chosen, avatar_url: useIcon ? null : profile.avatar_url }).childNodes);
       removeButton.hidden = !profile.avatar_url;
     };
+    const chooseIcon = () => {
+      useIcon = true;
+      photoStatus.textContent = profile.avatar_url
+        ? 'Save your profile to replace your current photo with this icon.'
+        : 'Icon selected. Save your profile to apply it.';
+      showPhoto();
+    };
     showPhoto();
-    form.querySelectorAll('[name=avatar]').forEach(input => input.addEventListener('change', showPhoto));
+    form.querySelectorAll('[name=avatar]').forEach(input => {
+      input.addEventListener('change', chooseIcon);
+      input.addEventListener('click', chooseIcon);
+    });
     form.querySelector('#photo-input').onchange = async event => {
       const file = event.currentTarget.files?.[0];
       event.currentTarget.value = '';
@@ -232,6 +323,7 @@ function foldCourseProgress() {
       preview.classList.add('busy');
       try {
         await uploadPhoto(file);
+        useIcon = false;
         photoStatus.textContent = 'Photo saved.';
       } catch (error) {
         photoStatus.textContent = error.message;
@@ -241,7 +333,7 @@ function foldCourseProgress() {
       }
     };
     removeButton.onclick = async () => {
-      try { await removePhoto(); photoStatus.textContent = 'Photo removed.'; }
+      try { await removePhoto(); useIcon = true; photoStatus.textContent = 'Photo removed.'; }
       catch (error) { photoStatus.textContent = error.message; }
       showPhoto();
     };
@@ -251,11 +343,13 @@ function foldCourseProgress() {
       const data = new FormData(form);
       const changes = {
         display_name: (data.get('display_name') ?? '').trim(),
-        avatar: data.get('avatar'),
+        avatar: data.get('avatar') ?? avatar,
         track_id: data.get('track_id'),
         ai_level: data.get('ai_level'),
         daily_goal_min: Number(data.get('daily_goal_min'))
       };
+      const replacingPhoto = useIcon && Boolean(profile.avatar_url);
+      if (replacingPhoto) changes.avatar_url = null;
       const status = form.querySelector('#profile-status');
       if (changes.display_name.length < 2) { status.textContent = 'Use at least 2 characters for your name.'; form.querySelector('#profile-name').focus(); return; }
       if (!profile.onboarded_at) changes.onboarded_at = new Date().toISOString();
@@ -283,6 +377,8 @@ function foldCourseProgress() {
         return;
       }
       Object.assign(profile, changes);
+      if (replacingPhoto) clearPhotos().catch(error => console.error('DGIT old photo cleanup failed', error));
+      renderAccountButton();
       const setupChanged = state.role !== changes.track_id || state.level !== changes.ai_level || state.goal !== changes.daily_goal_min;
       Object.assign(state, { role: changes.track_id, level: changes.ai_level, goal: changes.daily_goal_min, started: true });
       save();
@@ -527,6 +623,8 @@ function foldCourseProgress() {
     get settled() { return settled; },
     editProfile,
     avatarNode,
+    createAvatarPicker,
+    isAvatarChoice,
     profileForm,
     changePassword: () => passwordPanel('change'),
     signIn: () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.'),

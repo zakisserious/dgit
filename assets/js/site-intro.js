@@ -58,9 +58,28 @@
       phrase.append(element);
       return element;
     });
+    const period = document.createElement('span');
+    period.className = 'intro-phrase-period';
+    const periodInk = document.createElement('span');
+    periodInk.className = 'intro-period-ink';
+    period.append(periodInk);
+    phrase.append(period);
     const phraseRect = phrase.getBoundingClientRect();
+    const periodRect = period.getBoundingClientRect();
     const centerX = viewport.left + viewport.width / 2;
     const centerY = viewport.top + viewport.height / 2;
+    const dotSize = startWidth * 0.031;
+    const dotX = centerX + startWidth * (0.5 + 0.015) + dotSize / 2;
+    const dotY = centerY + target.height * startScale / 2 - dotSize / 2;
+    const dotScale = dotSize / periodRect.width;
+    timers.push(setTimeout(() => {
+      period.classList.add('typed');
+      caret.style.visibility = 'hidden';
+    }, gatherStart - 90));
+    animations.push(period.animate([
+      {transform: 'translate3d(0, 0, 0) scale(1)'},
+      {transform: `translate3d(${dotX - periodRect.left - periodRect.width / 2}px, ${dotY - periodRect.top - periodRect.height / 2}px, 0) scale(${dotScale})`}
+    ], {delay: gatherStart, duration: gatherDuration, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'}));
     let initials = 0;
     letters.forEach((letter, index) => {
       const rect = letter.getBoundingClientRect();

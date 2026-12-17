@@ -17,7 +17,7 @@ const role = roles[roleKey];
 const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''}" href="${url}">${text}</a>`;
 const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="dgit-logo-transparent.png" alt="" width="32" height="26">DGIT</a>';
 document.body.classList.toggle('dark',state.dark === true);
-document.querySelector('header').innerHTML = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions"><button class="btn" id="theme" type="button" aria-label="Toggle dark mode" aria-pressed="${state.dark === true}">◐</button>${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
+document.querySelector('header').innerHTML = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice',profile:'Profile'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions"><button class="btn" id="theme" type="button" aria-label="Toggle dark mode" aria-pressed="${state.dark === true}">◐</button>${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
 document.querySelector('#theme').onclick = event => {
   state.dark = document.body.classList.toggle('dark');
   event.currentTarget.setAttribute('aria-pressed',state.dark);
@@ -367,6 +367,7 @@ function showLesson(index) {
     const item=checks[index];
     dialog.querySelector('#check').outerHTML=`<div class="progress" aria-label="Step 2 of 2"><span style="width:100%"></span></div><p><strong>${item.question}</strong></p><div class="lesson-options">${item.options.map((option,i)=>`<button class="btn" data-option="${i}">${option}</button>`).join('')}</div><p class="feedback" role="status"></p><button class="btn primary" id="finish" disabled>${review?'Close review':'Finish lesson'}</button>`;
     dialog.querySelectorAll('[data-option]').forEach(control=>control.onclick=()=>{
+      window.dgitAccount?.answered?.(roleKey+'-'+(index+1),Number(control.dataset.option));
       const feedback=dialog.querySelector('.feedback');
       if (Number(control.dataset.option)===item.correct) {
         feedback.textContent='Correct. You’re ready to finish.';
@@ -390,7 +391,7 @@ function showLesson(index) {
       completeLesson(roleKey,index);
       renderLearn();
       window.dgitAccount?.lessonCompleted?.();
-      if (state.xp===20 && !window.dgitAccount?.offerSave()) openDialog('<p class="eyebrow">First lesson complete</p><h3>You earned 20 XP!</h3><p>Your XP and streak are saved in this browser. You can continue with the next chapter whenever you’re ready.</p><form method="dialog"><button class="btn primary">Keep learning</button></form>');
+      if (Object.values(state.completed).flat().length===1 && !window.dgitAccount?.offerSave()) openDialog('<p class="eyebrow">First lesson complete</p><h3>You earned 20 XP!</h3><p>Your XP and streak are saved in this browser. You can continue with the next chapter whenever you’re ready.</p><form method="dialog"><button class="btn primary">Keep learning</button></form>');
     };
   };
 }

@@ -70,6 +70,7 @@ function renderCourse(moveFocus = false) {
     event.preventDefault();
     const answer = new FormData(form).get('answer');
     if (answer === null) return;
+    window.dgitAccount?.answered?.('course-' + (courseIndex + 1) + '-' + (selected + 1), Number(answer));
     if (Number(answer) !== lesson.answer) {
       feedback.textContent = 'Try again. ' + lesson.feedback;
       return;

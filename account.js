@@ -141,7 +141,7 @@
       Object.assign(state, { role: changes.track_id, level: changes.ai_level, goal: changes.daily_goal_min, started: true });
       save();
       dialog.close();
-      if (setupChanged && ['learn', 'start', 'practice'].includes(page)) location.reload();
+      if (page === 'profile' || (setupChanged && ['learn', 'start', 'practice'].includes(page))) location.reload();
       else renderAccountButton();
     };
   }
@@ -150,7 +150,8 @@
     openDialog(`<p class="eyebrow">Your account</p>
       <h3>${avatars[profile?.avatar] ?? ''} ${escape(profile?.display_name ?? 'Signed in')}</h3>
       <p class="muted">Signed in as ${escape(user.email ?? 'your account')}.</p>
-      <button class="btn primary" id="edit-profile" type="button">Edit profile</button>
+      <a class="btn primary" href="profile.html">View profile</a>
+      <button class="btn" id="edit-profile" type="button">Edit profile</button>
       <button class="btn" id="sign-out" type="button">Sign out</button>`);
     dialog.querySelector('#edit-profile').onclick = () => profilePanel(false);
     dialog.querySelector('#sign-out').onclick = signOut;
@@ -162,10 +163,11 @@
     renderAccountButton();
     if (!profile.onboarded_at) profilePanel(true);
     pageFeatures();
+    announce();
   }
 
   async function signOut() {
-    await client.auth.signOut();
+    await client.auth.signOut().catch(() => {});
     // The next person on this browser starts as a new guest.
     const { dark } = state;
     localStorage.removeItem('dgit-playbook');
@@ -173,13 +175,24 @@
     location.reload();
   }
 
-  function signInPanel(title, intro) {
-    openDialog(`<p class="eyebrow">Your account</p><h3>${title}</h3><p class="muted">${intro}</p>
+  function signInPanel(title, intro, sheet = false) {
+    const progress = sheet ? `<div class="stats"><span class="chip">⚡ ${state.xp} XP</span><span class="chip">${state.streak}-day streak</span><span class="chip">♥ ${state.hearts} hearts</span></div>` : '';
+    openDialog(`<p class="eyebrow">${sheet ? 'Lesson 1 complete' : 'Your account'}</p><h3>${title}</h3><p class="muted">${intro}</p>${progress}
       <button class="btn primary" id="google-sign-in" type="button">Continue with Google</button>
       <form id="email-sign-in"><label for="sign-in-email">Or get a sign-in link by email</label>
         <input id="sign-in-email" name="email" type="email" autocomplete="email" required>
         <button class="btn" type="submit">Email me a link</button></form>
-      <p class="feedback" role="status" id="sign-in-status"></p>`);
+      <p class="feedback" role="status" id="sign-in-status"></p>
+      ${sheet ? '<form method="dialog"><button class="btn later">Maybe later</button></form>' : ''}`);
+    if (sheet) {
+      dialog.classList.add('sheet');
+      // The lesson dialog's own close event can arrive after the sheet opens, so ignore it.
+      dialog.addEventListener('close', function unsheet() {
+        if (dialog.open) return;
+        dialog.classList.remove('sheet');
+        dialog.removeEventListener('close', unsheet);
+      });
+    }
     const status = dialog.querySelector('#sign-in-status');
     dialog.querySelector('#google-sign-in').onclick = async () => {
       const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here() } });
@@ -215,17 +228,62 @@
   }
 
   // Called by app.js after Lesson 1. Returns true if it showed the sign-up panel.
+  // Tells page scripts (profile.js) that sign-in has settled: detail.user is null for guests.
+  let settled = false;
+  function announce() {
+    settled = true;
+    document.dispatchEvent(new CustomEvent('dgit:account', { detail: { user } }));
+  }
+
   window.dgitAccount = {
+    client,
+    avatars,
+    get user() { return user; },
+    get profile() { return profile; },
+    get settled() { return settled; },
+    editProfile: () => profilePanel(false),
+    signIn: () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.'),
+    signOut,
+    // Deletes the account and everything in it (delete-account Edge Function).
+    async deleteAccount() {
+      const { error } = await client.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+      if (error) return (await error.context?.json?.().catch(() => null))?.error ?? { message: 'Something went wrong. Try again.' };
+      await signOut();
+      return null;
+    },
+
     // Called by app.js after any lesson is finished.
     lessonCompleted() {
       if (!client) return;
       sendFunnelEvents().catch(error => console.error('DGIT analytics failed', error));
     },
 
+    // #24: shown once, after the first lesson, to signed-out learners.
     offerSave() {
-      if (!client || user) return false;
-      signInPanel('Save your +20 XP & streak', 'You finished your first lesson. Sign up so your progress is never lost.');
+      if (!client || user || state.saveOffered) return false;
+      state.saveOffered = true;
+      save();
+      signInPanel('Save your +20 XP & streak', 'Sign up with Google or email so your progress is never lost. Everything you’ve done so far comes with you.', true);
       return true;
+    },
+
+    // Multiple-choice answers from app.js and course.js. Signed-in learners only: the server
+    // checks the answer and keeps XP, hearts, streak and completions (submit_attempt).
+    async answered(lessonId, choice) {
+      if (!client || !user) return;
+      const now = new Date();
+      const localDay = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+      const { data, error } = await client.rpc('submit_attempt', { lesson_id: lessonId, kind: 'multiple_choice', answer: { choice }, local_day: localDay });
+      if (error || !data?.stats) { if (error) console.error('DGIT answer not saved', error.message); return; }
+      Object.assign(state, {
+        xp: data.stats.xp,
+        hearts: data.stats.hearts,
+        streak: data.stats.streak,
+        lastDay: toDayKey(data.stats.last_active_day) ?? state.lastDay
+      });
+      if (data.lesson_completed) mergeCompletions([lessonId]);
+      save();
+      if (data.lesson_completed) addLearnExtras().catch(() => {});
     },
 
     // AI grading (grade-prompt). Resolves to the server's result, or { error: { code, message } }.
@@ -424,6 +482,7 @@
       else if (event === 'INITIAL_SESSION') {
         ensureGuestId().catch(error => console.error('DGIT guest id failed', error));
         pageFeatures();
+        announce();
       }
     });
   }

@@ -1457,25 +1457,10 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
   .completion-card, .course-branch-card { padding: 12px; }
 }
 
-/* The certificate is already laid out at final size when the loading screen fades. */
+/* Keep the certificate behind the opaque loader until its final layout is painted. */
 .printing-certificate .page { animation: none; }
-.has-certificate-intro .site-intro-phrase { width: min(62vw, 430px); aspect-ratio: 80 / 13; }
-.has-certificate-intro .site-intro-phrase::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  mask: var(--wordmark-mask) center / 100% 100% no-repeat;
+@media screen {
+  html.has-certificate-intro, html:has(.printing-certificate) { overflow-y: scroll; }
+  .has-certificate-intro body { overflow-x: clip; overflow-y: visible; }
 }
-.has-certificate-intro .site-intro-phrase::after {
-  content: "";
-  position: absolute;
-  left: 101.5%;
-  bottom: 0;
-  width: 3.1%;
-  aspect-ratio: 1;
-  background: var(--ink);
-  animation: wordmark-blink 1.15s step-end infinite;
-}
-.has-certificate-intro .site-intro-phrase > * { display: none; }
-.has-certificate-intro .certificate-intro-label { font-family: system-ui, sans-serif; }
+.has-certificate-intro:not(.certificate-layout-ready) :is(#header, #main, #footer, .certificate-petal-field) { visibility: hidden; }

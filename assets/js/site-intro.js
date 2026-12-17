@@ -25,7 +25,7 @@
       timers.forEach(timer => clearTimeout(timer));
       animations.forEach(animation => animation.cancel());
       destination?.classList.remove('intro-landed');
-      root.classList.remove('has-site-intro', 'has-certificate-intro', 'certificate-intro-static', 'certificate-intro-wordmark');
+      root.classList.remove('has-site-intro', 'has-certificate-intro', 'certificate-intro-static', 'certificate-layout-ready');
       intro?.remove();
     }
 
@@ -34,20 +34,6 @@
       finish();
       return;
     }
-    if (certificate) {
-      // Keep the wordmark at its final size throughout the certificate loading screen.
-      root.classList.add('certificate-intro-wordmark');
-      ready.then(() => {
-        if (!motion.matches || !intro.animate) { finish(); return; }
-        const fade = intro.animate([{opacity: 1}, {opacity: 0}], {
-          duration: 300, fill: 'both', easing: 'ease-out'
-        });
-        animations.push(fade);
-        fade.finished.then(finish, finish);
-      }, finish);
-      return;
-    }
-
     const waitWithoutMotion = () => {
       root.classList.add('certificate-intro-static');
       ready.then(finish, finish);

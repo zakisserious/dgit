@@ -239,7 +239,14 @@ A nightly job (`apply_retention`, 03:00 UTC) deletes unclaimed guest sessions ol
 ```js
 await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } })   // → { "deleted": true }
 ```
-Edge Function `delete-account`: signed-in only; deletes the auth user, and the database deletes everything they own.
+Edge Function `delete-account`: signed-in only; removes the learner's profile photos from Storage, deletes the auth user, and the database deletes everything they own.
+
+Profile photos: the site crops the picture to a 256×256 WebP (which drops EXIF/GPS), uploads it to the public `avatars` bucket at `<user id>/<timestamp>.webp`, then saves the public URL:
+```js
+await supabase.storage.from('avatars').upload(`${user.id}/${Date.now()}.webp`, blob, { contentType: 'image/webp' })
+await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id)
+```
+Storage rules let a learner write and delete only inside their own folder (512 KB, images only). `profiles.avatar_url` must point at their own folder in this bucket, so a profile can't load outside images. `get_leaderboard` returns `avatar_url` too.
 
 ## Open questions
 

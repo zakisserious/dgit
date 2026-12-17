@@ -18,8 +18,8 @@ Visitors start as guests, with progress saved in the browser. After Lesson 1 the
 
 | Path | What it is |
 |---|---|
-| `index.html`, `tracks.html`, `start.html`, `learn.html`, `practice.html`, `course.html`, `profile.html` | Pages |
-| `profile.js` | Profile page: stats, progress, trophies, activity, account deletion |
+| `index.html`, `tracks.html`, `start.html`, `learn.html`, `practice.html`, `course.html`, `progression.html`, `leaderboard.html`, `profile.html` | Pages |
+| `profile.js` | Profile page: photo, stats, progress, trophies, activity, inline editing, settings, account deletion |
 | `app.js` | Site logic: tracks, lessons, XP, hearts, streaks, vault |
 | `course.js`, `course-lessons.js`, `course-guide.js` | The four courses |
 | `account.js` | Sign-in, welcome step, guest progress sync, AI feedback button, starter prompts, trophies, leaderboard, funnel events |

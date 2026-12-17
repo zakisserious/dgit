@@ -65,4 +65,35 @@ do $$ begin
   assert not exists (select 1 from public.guest_sessions where claimed_by = 'aaaaaaaa-0000-0000-0000-000000000001'), 'guest session deleted';
   assert exists (select 1 from public.profiles where id = 'bbbbbbbb-0000-0000-0000-000000000002'), 'other learners kept';
 end $$;
+
+-- Profile photos: own-bucket URL only, own folder only.
+do $$
+declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); ok boolean;
+begin
+  insert into auth.users (id, email) values (a, 'pa@example.com'), (b, 'pb@example.com');
+  insert into public.profiles (id) values (a), (b) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', a::text, true);
+  set local role authenticated;
+  update public.profiles set avatar_url = 'https://x.supabase.co/storage/v1/object/public/avatars/' || a || '/p1.webp' where id = a;
+  begin
+    update public.profiles set avatar_url = 'https://evil.example/pixel.webp' where id = a;
+    raise exception 'outside avatar url was accepted';
+  exception when check_violation then null; end;
+  begin
+    update public.profiles set avatar_url = 'https://x.supabase.co/storage/v1/object/public/avatars/' || b || '/p1.webp' where id = a;
+    raise exception 'another user''s folder was accepted';
+  exception when check_violation then null; end;
+  insert into storage.objects (bucket_id, name) values ('avatars', a || '/p1.webp');
+  begin
+    insert into storage.objects (bucket_id, name) values ('avatars', b || '/p1.webp');
+    raise exception 'upload into another user''s folder was accepted';
+  exception when insufficient_privilege then null; end;
+  reset role;
+  select avatar_url like '%/' || a || '/p1.webp' into ok from public.profiles where id = a;
+  if not ok then raise exception 'avatar_url not saved'; end if;
+  if not exists (select 1 from public.get_leaderboard(null, 5) limit 0) then null; end if;
+  delete from auth.users where id in (a, b);
+  delete from storage.objects where name like a || '/%';
+end $$;
+select 'profile photo tests passed';
 \echo 'All database smoke tests passed'

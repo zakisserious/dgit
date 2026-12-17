@@ -1,6 +1,7 @@
 // delete-account: a signed-in learner deletes their own account.
 // Deleting the auth user removes everything they own (profile, stats, progress, vault,
-// trophies, events) through the database's cascading foreign keys.
+// trophies, events) through the database's cascading foreign keys; profile photos are
+// removed from Storage first.
 // The secret key never leaves the server; the learner proves who they are with their own token.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
@@ -35,6 +36,14 @@ Deno.serve(async (request) => {
   // The learner must type DELETE in the site, so a stray request can't remove an account.
   const body = await request.json().catch(() => ({}));
   if (body?.confirm !== 'DELETE') return json({ error: { code: 'invalid_payload', message: 'Type DELETE to confirm.' } }, 400);
+
+  // Profile photos live in Storage, outside the cascade: remove the learner's folder first.
+  const photos = admin.storage.from('avatars');
+  const { data: files } = await photos.list(data.user.id, { limit: 100 });
+  if (files?.length) {
+    const gone = await photos.remove(files.map((file) => `${data.user.id}/${file.name}`));
+    if (gone.error) console.error('delete-account: photo cleanup failed', gone.error.message);
+  }
 
   const removed = await admin.auth.admin.deleteUser(data.user.id);
   if (removed.error) {

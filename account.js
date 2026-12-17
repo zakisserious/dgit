@@ -94,7 +94,7 @@ function foldCourseProgress() {
 
   async function loadProfile() {
     const { data, error } = await client.from('profiles')
-      .select('display_name, avatar, track_id, ai_level, daily_goal_min, onboarded_at').eq('id', user.id).single();
+      .select('display_name, avatar, avatar_url, track_id, ai_level, daily_goal_min, onboarded_at').eq('id', user.id).single();
     if (error) throw error;
     profile = data;
   }
@@ -106,70 +106,172 @@ function foldCourseProgress() {
     return `${state.xp} XP, a ${state.streak}-day streak and ${plural(lessons, 'completed lesson')}`;
   }
 
-  // Welcome step after the first sign-in, and "Edit profile" afterwards.
-  function profilePanel(welcome) {
+  // Profile photo or emoji avatar, as an element (text never goes through innerHTML).
+  function avatarNode(person, className = 'avatar') {
+    const box = document.createElement('span');
+    box.className = className;
+    if (person?.avatar_url) {
+      const img = document.createElement('img');
+      img.src = person.avatar_url;
+      img.alt = '';
+      img.loading = 'lazy';
+      box.append(img);
+    } else box.textContent = avatars[person?.avatar] ?? '🙂';
+    return box;
+  }
+
+  // Crop to a centred square and re-encode as 256px WebP. Re-encoding also drops EXIF (GPS).
+  async function squarePhoto(file) {
+    if (!file.type.startsWith('image/')) throw new Error('Choose an image file.');
+    if (file.size > 15 * 1024 * 1024) throw new Error('That image is too big. Use one under 15 MB.');
+    const bitmap = await createImageBitmap(file).catch(() => { throw new Error('Couldn’t read that image. Try a JPG or PNG.'); });
+    const side = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+    bitmap.close?.();
+    const blob = await new Promise(done => canvas.toBlob(done, 'image/webp', 0.85));
+    if (!blob || blob.type !== 'image/webp') throw new Error('Your browser can’t prepare this image. Try another browser.');
+    return blob;
+  }
+
+  async function clearPhotos(keep) {
+    const bucket = client.storage.from('avatars');
+    const { data } = await bucket.list(user.id, { limit: 100 });
+    const old = (data ?? []).map(file => `${user.id}/${file.name}`).filter(path => path !== keep);
+    if (old.length) await bucket.remove(old);
+  }
+
+  async function uploadPhoto(file) {
+    const blob = await squarePhoto(file);
+    const path = `${user.id}/${Date.now()}.webp`;
+    const bucket = client.storage.from('avatars');
+    const up = await bucket.upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' });
+    if (up.error) throw new Error('Upload failed. Try again.');
+    const url = bucket.getPublicUrl(path).data.publicUrl;
+    const { error } = await client.from('profiles').update({ avatar_url: url }).eq('id', user.id);
+    if (error) { await bucket.remove([path]); throw new Error('Couldn’t save your photo. Try again.'); }
+    profile.avatar_url = url;
+    clearPhotos(path).catch(error => console.error('DGIT old photo cleanup failed', error));
+    renderAccountButton();
+    return url;
+  }
+
+  async function removePhoto() {
+    const { error } = await client.from('profiles').update({ avatar_url: null }).eq('id', user.id);
+    if (error) throw new Error('Couldn’t remove your photo. Try again.');
+    profile.avatar_url = null;
+    clearPhotos().catch(error => console.error('DGIT photo cleanup failed', error));
+    renderAccountButton();
+  }
+
+  const chips = (name, options, current) => `<div class="choice-chips">${options.map(([value, label]) =>
+    `<label><input type="radio" name="${name}" value="${escape(value)}" ${String(value) === String(current) ? 'checked' : ''} required><span>${escape(label)}</span></label>`).join('')}</div>`;
+
+  // The profile form: the welcome step after the first sign-in (in a dialog) and
+  // "Edit profile" on the profile page (inline). Saves straight to the account.
+  function profileForm(welcome) {
     const track = profile.track_id && roles[profile.track_id] ? profile.track_id : getRole(state.role);
     const level = profile.ai_level ?? (levels.includes(state.level) ? state.level : levels[0]);
     const goal = profile.daily_goal_min ?? (state.goal === 10 ? 10 : 5);
     const avatar = profile.avatar ?? 'fox';
-    if (dialog.open) dialog.close();
-    openDialog(`<p class="eyebrow">${welcome ? 'Welcome to DGIT' : 'Your profile'}</p>
-      <h3>${welcome ? 'You’re signed in' : 'Edit your profile'}</h3>
-      ${welcome ? `<p class="muted">Saved to your account: ${escape(savedSummary())}.</p>` : ''}
-      <form id="profile-form" class="profile-form">
+    const form = document.createElement('form');
+    form.className = 'profile-form';
+    form.noValidate = true;
+    form.innerHTML = `
+      <div class="photo-row">
+        <span class="avatar avatar-xl" id="photo-preview"></span>
+        <div class="photo-actions">
+          <strong>Profile photo</strong>
+          <div class="actions">
+            <label class="btn" for="photo-input">Upload photo</label>
+            <input class="sr-only" id="photo-input" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/*">
+            <button class="link-button" id="photo-remove" type="button">Remove photo</button>
+          </div>
+          <p class="muted" id="photo-status" role="status">Square crop, shown on your profile and the leaderboard.</p>
+        </div>
+      </div>
+      <fieldset class="avatar-picker"><legend>No photo? Pick an emoji</legend>${Object.entries(avatars).map(([key, emoji]) =>
+        `<label><input type="radio" name="avatar" value="${key}" ${key === avatar ? 'checked' : ''}><span aria-hidden="true">${emoji}</span><span class="sr-only">${key}</span></label>`).join('')}</fieldset>
+      <div class="field">
         <label for="profile-name">Display name</label>
-        <input id="profile-name" name="display_name" required minlength="2" maxlength="40" autocomplete="nickname" value="${escape(profile.display_name)}" ${welcome ? 'autofocus' : ''}>
-        <p class="muted">Shown on the leaderboard. Use a nickname if you prefer.</p>
-        <fieldset class="avatar-picker"><legend>Avatar</legend>${Object.entries(avatars).map(([key, emoji]) =>
-          `<label><input type="radio" name="avatar" value="${key}" ${key === avatar ? 'checked' : ''}><span aria-hidden="true">${emoji}</span><span class="sr-only">${key}</span></label>`).join('')}</fieldset>
-        <label for="profile-track">Your track</label>
-        <select id="profile-track" name="track_id">${Object.entries(roles).map(([id, item]) =>
-          `<option value="${id}" ${id === track ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
-        <label for="profile-level">AI comfort level</label>
-        <select id="profile-level" name="ai_level">${levels.map(item =>
-          `<option ${item === level ? 'selected' : ''}>${item}</option>`).join('')}</select>
-        <fieldset><legend>Daily goal</legend>${[5, 10].map(minutes =>
-          `<label><input type="radio" name="daily_goal_min" value="${minutes}" ${minutes === goal ? 'checked' : ''}> ${minutes} minutes</label>`).join('')}</fieldset>
-        ${welcome && needsPassword() ? `<label for="welcome-password">Create a password</label>
+        <input id="profile-name" name="display_name" required minlength="2" maxlength="40" autocomplete="nickname" value="${escape(profile.display_name)}">
+        <p class="muted">Shown on the leaderboard. A nickname is fine.</p>
+      </div>
+      <fieldset><legend>Your track</legend>${chips('track_id', Object.entries(roles).map(([id, item]) => [id, item.name]), track)}</fieldset>
+      <fieldset><legend>How much do you use AI?</legend>${chips('ai_level', levels.map(item => [item, item]), level)}</fieldset>
+      <fieldset><legend>Daily goal</legend>${chips('daily_goal_min', [[5, '5 min'], [10, '10 min']], goal)}</fieldset>
+      ${welcome && needsPassword() ? `<div class="field">
+        <label for="welcome-password">Create a password</label>
         <input id="welcome-password" name="password" type="password" autocomplete="new-password" required>
         <label for="welcome-confirm">Type it again</label>
         <input id="welcome-confirm" name="confirm" type="password" autocomplete="new-password" required>
-        <p class="muted">${passwordRule} Next time you can sign in with your email and password.</p>` : ''}
+        <p class="muted">${passwordRule} Next time you can sign in with your email and password.</p>
+      </div>` : ''}
+      <div class="actions form-actions">
         <button class="btn primary" type="submit">${welcome ? 'Save and continue' : 'Save changes'}</button>
-        <p class="feedback" role="status" id="profile-status"></p>
-      </form>`);
-    const form = dialog.querySelector('#profile-form');
-    // Email-link accounts can't skip the welcome step while they still need a password.
-    if (welcome && needsPassword()) {
-      dialog.querySelector('.close')?.remove();
-      const keep = event => { if (dialog.querySelector('#welcome-password')) event.preventDefault(); };
-      dialog.addEventListener('cancel', keep);
-      dialog.addEventListener('close', () => dialog.removeEventListener('cancel', keep), { once: true });
-    }
+        ${welcome ? '' : '<button class="btn" type="button" id="profile-cancel">Cancel</button>'}
+      </div>
+      <p class="feedback" role="status" id="profile-status"></p>`;
+
+    const preview = form.querySelector('#photo-preview');
+    const photoStatus = form.querySelector('#photo-status');
+    const removeButton = form.querySelector('#photo-remove');
+    const showPhoto = () => {
+      const chosen = form.querySelector('[name=avatar]:checked')?.value ?? avatar;
+      preview.replaceChildren(...avatarNode({ avatar: chosen, avatar_url: profile.avatar_url }).childNodes);
+      removeButton.hidden = !profile.avatar_url;
+    };
+    showPhoto();
+    form.querySelectorAll('[name=avatar]').forEach(input => input.addEventListener('change', showPhoto));
+    form.querySelector('#photo-input').onchange = async event => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (!file) return;
+      photoStatus.textContent = 'Uploading…';
+      preview.classList.add('busy');
+      try {
+        await uploadPhoto(file);
+        photoStatus.textContent = 'Photo saved.';
+      } catch (error) {
+        photoStatus.textContent = error.message;
+      } finally {
+        preview.classList.remove('busy');
+        showPhoto();
+      }
+    };
+    removeButton.onclick = async () => {
+      try { await removePhoto(); photoStatus.textContent = 'Photo removed.'; }
+      catch (error) { photoStatus.textContent = error.message; }
+      showPhoto();
+    };
+
     form.onsubmit = async event => {
       event.preventDefault();
       const data = new FormData(form);
       const changes = {
-        display_name: data.get('display_name').trim(),
+        display_name: (data.get('display_name') ?? '').trim(),
         avatar: data.get('avatar'),
         track_id: data.get('track_id'),
         ai_level: data.get('ai_level'),
         daily_goal_min: Number(data.get('daily_goal_min'))
       };
       const status = form.querySelector('#profile-status');
-      if (changes.display_name.length < 2) { status.textContent = 'Use at least 2 characters.'; return; }
+      if (changes.display_name.length < 2) { status.textContent = 'Use at least 2 characters for your name.'; form.querySelector('#profile-name').focus(); return; }
       if (!profile.onboarded_at) changes.onboarded_at = new Date().toISOString();
       const newPassword = form.querySelector('#welcome-password');
       if (newPassword) {
         if (!passwordOk(newPassword.value)) { status.textContent = passwordRule; newPassword.focus(); return; }
         if (newPassword.value !== form.querySelector('#welcome-confirm').value) { status.textContent = 'The two passwords don’t match.'; return; }
       }
-      form.querySelector('[type=submit]').disabled = true;
+      const submit = form.querySelector('[type=submit]');
+      submit.disabled = true;
+      status.textContent = 'Saving…';
       if (newPassword) {
         const saved = await savePassword(newPassword.value);
         if (saved.error) {
           status.textContent = saved.error.code === 'weak_password' ? passwordRule : 'Couldn’t save your password. Try again.';
-          form.querySelector('[type=submit]').disabled = false;
+          submit.disabled = false;
           return;
         }
         if (saved.data?.user) user = saved.data.user;
@@ -177,27 +279,58 @@ function foldCourseProgress() {
       const { error } = await client.from('profiles').update(changes).eq('id', user.id);
       if (error) {
         status.textContent = 'Couldn’t save. Try again.';
-        form.querySelector('[type=submit]').disabled = false;
+        submit.disabled = false;
         return;
       }
       Object.assign(profile, changes);
       const setupChanged = state.role !== changes.track_id || state.level !== changes.ai_level || state.goal !== changes.daily_goal_min;
       Object.assign(state, { role: changes.track_id, level: changes.ai_level, goal: changes.daily_goal_min, started: true });
       save();
-      dialog.close();
-      if (page === 'profile' || (setupChanged && ['learn', 'start', 'practice'].includes(page))) location.reload();
-      else renderAccountButton();
+      form.dispatchEvent(new CustomEvent('saved', { detail: { setupChanged } }));
     };
+    return form;
+  }
+
+  // Welcome step after the first sign-in.
+  function profilePanel(welcome) {
+    if (dialog.open) dialog.close();
+    openDialog(`<p class="eyebrow">${welcome ? 'Welcome to DGIT' : 'Your profile'}</p>
+      <h3>${welcome ? 'Set up your profile' : 'Edit your profile'}</h3>
+      ${welcome ? `<p class="muted">Saved to your account: ${escape(savedSummary())}.</p>` : ''}`);
+    dialog.classList.add('wide');
+    dialog.addEventListener('close', () => dialog.classList.remove('wide'), { once: true });
+    const form = profileForm(welcome);
+    dialog.append(form);
+    form.querySelector('#profile-cancel')?.addEventListener('click', () => dialog.close());
+    // Email-link accounts can't skip the welcome step while they still need a password.
+    if (welcome && needsPassword()) {
+      dialog.querySelector('.close')?.remove();
+      const keep = event => { if (dialog.querySelector('#welcome-password')) event.preventDefault(); };
+      dialog.addEventListener('cancel', keep);
+      dialog.addEventListener('close', () => dialog.removeEventListener('cancel', keep), { once: true });
+    }
+    form.addEventListener('saved', event => {
+      dialog.close();
+      if (page === 'profile' || (event.detail.setupChanged && ['learn', 'start', 'practice'].includes(page))) location.reload();
+      else renderAccountButton();
+    });
+  }
+
+  // "Edit profile": inline on the profile page, which opens it from #edit.
+  function editProfile() {
+    if (page !== 'profile') { location.href = 'profile.html#edit'; return; }
+    document.dispatchEvent(new CustomEvent('dgit:edit-profile'));
   }
 
   function accountPanel() {
     openDialog(`<p class="eyebrow">Your account</p>
-      <h3>${avatars[profile?.avatar] ?? ''} ${escape(profile?.display_name ?? 'Signed in')}</h3>
+      <h3 class="account-title"><span id="account-avatar"></span>${escape(profile?.display_name ?? 'Signed in')}</h3>
       <p class="muted">Signed in as ${escape(user.email ?? 'your account')}.</p>
       <a class="btn primary" href="profile.html">View profile</a>
       <button class="btn" id="edit-profile" type="button">Edit profile</button>
       <button class="btn" id="sign-out" type="button">Sign out</button>`);
-    dialog.querySelector('#edit-profile').onclick = () => profilePanel(false);
+    dialog.querySelector('#account-avatar').replaceWith(avatarNode(profile));
+    dialog.querySelector('#edit-profile').onclick = () => { dialog.close(); editProfile(); };
     dialog.querySelector('#sign-out').onclick = signOut;
   }
 
@@ -362,11 +495,17 @@ function foldCourseProgress() {
     if (!actions && !theme) return;
     document.querySelector('header #account')?.remove();
     const control = document.createElement('button');
-    control.className = 'btn';
+    control.className = 'btn account-button';
     control.id = 'account';
     control.type = 'button';
-    control.textContent = !user ? 'Sign in'
-      : profile?.display_name ? `${avatars[profile.avatar] ?? ''} ${profile.display_name}`.trim() : 'Account';
+    if (!user) control.textContent = 'Sign in';
+    else if (!profile) control.textContent = 'Account';
+    else {
+      // The learner app header is tight: photo only there, photo and name elsewhere.
+      control.append(avatarNode(profile));
+      if (actions) control.append(document.createTextNode(profile.display_name ?? 'Account'));
+      else { control.classList.add('avatar-only'); control.setAttribute('aria-label', 'Your account: ' + (profile.display_name ?? '')); }
+    }
     if (user?.email) control.title = 'Signed in as ' + user.email;
     control.onclick = user ? accountPanel : () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.');
     if (actions) actions.prepend(control); else theme.before(control);
@@ -386,7 +525,9 @@ function foldCourseProgress() {
     get user() { return user; },
     get profile() { return profile; },
     get settled() { return settled; },
-    editProfile: () => profilePanel(false),
+    editProfile,
+    avatarNode,
+    profileForm,
     changePassword: () => passwordPanel('change'),
     signIn: () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.'),
     signOut,
@@ -596,9 +737,9 @@ function foldCourseProgress() {
         const list = el('ol', 'leaderboard');
         for (const row of board.data) {
           const item = el('li', row.is_me ? 'me' : '');
-          item.append(el('span', 'rank', `#${row.rank}`),
-            el('span', 'who', `${avatars[row.avatar] ?? '🙂'} ${row.display_name}${row.is_me ? ' (you)' : ''}`),
-            el('span', 'xp', `${row.xp} XP`));
+          const who = el('span', 'who');
+          who.append(avatarNode(row), el('span', '', `${row.display_name}${row.is_me ? ' (you)' : ''}`));
+          item.append(el('span', 'rank', `#${row.rank}`), who, el('span', 'xp', `${row.xp} XP`));
           list.append(item);
         }
         section.append(list);

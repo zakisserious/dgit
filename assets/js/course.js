@@ -55,6 +55,24 @@ function waitForCertificateArtwork(container) {
   return Promise.race([ready, deadline]).finally(() => clearTimeout(timeout));
 }
 
+function waitForCertificateFont(specification, fallbackClass) {
+  const useFallback = () => document.documentElement.classList.add(fallbackClass);
+  if (!document.fonts?.load) {
+    useFallback();
+    return Promise.resolve();
+  }
+  let timeout;
+  const deadline = new Promise(resolve => {
+    timeout = setTimeout(() => {
+      useFallback();
+      resolve();
+    }, 8000);
+  });
+  const loaded = document.fonts.load(specification)
+    .then(faces => { if (!faces.length) useFallback(); }, useFallback);
+  return Promise.race([loaded, deadline]).finally(() => clearTimeout(timeout));
+}
+
 function renderCourseCertificate() {
   const historyLink = button('progression.html', 'Back to course progression');
   if (!requestedCourse) {
@@ -199,12 +217,19 @@ if (query.get('certificate') === '1') {
   renderCourseCertificate();
   const artwork = main.querySelector('.certificate-display');
   if (artwork) {
-    const ready = waitForCertificateArtwork(artwork);
-    if (window.playSiteIntro) {
-      window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
-    } else {
-      ready.then(() => document.documentElement.classList.remove('has-certificate-intro'));
-    }
+    const headingFont = waitForCertificateFont('700 48px "DGIT Pixel"', 'certificate-heading-fallback');
+    const bodyFont = waitForCertificateFont('400 16px "Bricolage Grotesque"', 'certificate-body-fallback');
+    const ready = Promise.all([waitForCertificateArtwork(artwork), headingFont, bodyFont]).then(() => {
+      // Recalculate the certificate layout before fading away the loading screen.
+      artwork.getBoundingClientRect();
+    });
+    headingFont.then(() => {
+      if (window.playSiteIntro) {
+        window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
+      } else {
+        ready.then(() => document.documentElement.classList.remove('has-certificate-intro'));
+      }
+    });
   } else {
     document.documentElement.classList.remove('has-certificate-intro');
     document.querySelector('.site-intro')?.remove();

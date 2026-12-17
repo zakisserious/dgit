@@ -954,6 +954,9 @@ body[data-page="index"] :is(#how,#tech-tracks){scroll-margin-top:85px}
   }
 }
 .site-intro{display:none}
+html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: stable; }
+.certificate-heading-fallback { --heading-font: ui-monospace, Consolas, monospace; }
+.certificate-body-fallback { --site-font: "Segoe UI", system-ui, sans-serif; }
 .has-certificate-intro body { overflow: hidden; }
 .has-certificate-intro .site-intro {
   display: block;

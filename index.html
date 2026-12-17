@@ -5,25 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Learn to use AI for the work you actually do.">
   <title>AI skills for your work • DGIT</title>
-  <link rel="stylesheet" href="style.css?v=course-particles">
+  <style>html{background:var(--bg,#f8fafc);color-scheme:light}html.dark{background:var(--bg,#020617);color-scheme:dark}</style>
+  <script>try{document.documentElement.classList.toggle("dark",JSON.parse(localStorage.getItem("dgit-playbook"))?.dark===true)}catch{}</script>
+  <link rel="stylesheet" href="style.css?v=clean-binary">
   <link rel="preload" href="dgit-logo-transparent.png" as="image" fetchpriority="high">
   <script>
-    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && !location.hash) {
+    const navigation = performance.getEntriesByType('navigation')[0]?.type;
+    const reload = navigation === 'reload';
+    let firstVisit = true;
+    try {
+      firstVisit = !sessionStorage.getItem('dgit-home-visited');
+      sessionStorage.setItem('dgit-home-visited', '1');
+    } catch {}
+
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && !location.hash &&
+        (reload || (firstVisit && navigation !== 'back_forward'))) {
       document.documentElement.classList.add('has-site-intro');
     }
   </script>
   <script src="course-catalog.js" defer></script>
-  <script src="site-intro.js?v=ribbon-weave" defer></script>
+  <script src="site-intro.js?v=wordmark-handoff" defer></script>
   <script src="binary-background.js?v=homepage-motion" defer></script>
-  <script src="course-symbols.js?v=particle-scatter" defer></script>
-  <script src="app.js?v=course-symbols" defer></script>
+  <script src="course-symbols.js?v=distinct-formations" defer></script>
+  <script src="app.js?v=wordmark-letterforms" defer></script>
 </head>
 <body data-page="index">
   <canvas class="binary-background" aria-hidden="true"></canvas>
   <div class="site-intro" aria-hidden="true">
     <div class="site-intro-backdrop"></div>
-    <canvas></canvas>
-    <img src="dgit-logo-transparent.png" alt="" width="1517" height="1037">
+    <div class="site-intro-phrase"><span class="site-intro-caret"></span></div>
   </div>
   <a class="skip" href="#main">Skip to content</a>
   <header id="header"></header>

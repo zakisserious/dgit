@@ -1,7 +1,7 @@
 ﻿/* Shared palette and semantic tokens. */
 @font-face {
   font-family: "DGIT Pixel";
-  src: url("dgit-pixel.ttf?v=spacing") format("truetype");
+  src: url("../fonts/dgit-pixel.ttf?v=spacing") format("truetype");
   font-display: swap;
 }
 

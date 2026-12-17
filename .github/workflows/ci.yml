@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Syntax-check every script
-        run: for f in *.js; do node --check "$f"; done
+        run: for f in assets/js/*.js assets/js/content/*.js; do node --check "$f"; done
 
   browser:
     name: Pages in a browser

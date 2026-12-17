@@ -30,7 +30,7 @@ function renderCourseCertificate() {
   main.innerHTML = pageShell(`<div class="actions certificate-actions">${historyLink}${courseLink}
       <button type="button" class="btn primary" id="print-certificate">Print certificate</button></div>
     <article class="course-certificate" aria-labelledby="certificate-heading">
-      <img src="dgit-logo-transparent.png" alt="" width="84" height="57">
+      <img src="assets/img/dgit-logo-transparent.png" alt="" width="84" height="57">
       <p class="eyebrow">DGIT</p>
       <h1 id="certificate-heading">Certificate of completion</h1>
       <h2>${course.title}</h2>

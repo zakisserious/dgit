@@ -19,12 +19,16 @@ Visitors start as guests, with progress saved in the browser. After Lesson 1 the
 | Path | What it is |
 |---|---|
 | `index.html`, `tracks.html`, `start.html`, `learn.html`, `practice.html`, `course.html`, `progression.html`, `leaderboard.html`, `profile.html` | Pages |
-| `profile.js` | Profile page: photo, stats, progress, trophies, activity, inline editing, settings, account deletion |
-| `app.js` | Site logic: tracks, lessons, XP, hearts, streaks, vault |
-| `course.js`, `course-lessons.js`, `course-guide.js` | The four courses |
-| `account.js` | Sign-in, welcome step, guest progress sync, AI feedback button, starter prompts, trophies, leaderboard, funnel events |
-| `supabase-config.js` | Supabase project URL and publishable key (public values) |
-| `vendor/` | Supabase JavaScript library |
+| `assets/css/style.css` | All styles |
+| `assets/js/app.js` | Site logic: navigation, tracks, lessons, XP, hearts, streaks, vault |
+| `assets/js/account.js` | Sign-in, passwords, profile form and photos, guest progress sync, AI feedback button, starter prompts, leaderboard, funnel events |
+| `assets/js/profile.js` | Profile page: photo, stats, progress, trophies, activity, inline editing, settings, account deletion |
+| `assets/js/course.js` | Course pages |
+| `assets/js/site-intro.js`, `binary-background.js`, `course-symbols.js` | Homepage animations |
+| `assets/js/supabase-config.js` | Supabase project URL and publishable key (public values) |
+| `assets/js/content/` | Course catalog, lessons and instructor guide |
+| `assets/img/`, `assets/fonts/` | Logos and the DGIT pixel font |
+| `assets/vendor/` | Supabase JavaScript library |
 | `supabase/migrations/` | Database schema, in order |
 | `supabase/seed.sql` | Tracks and lessons |
 | `supabase/config.jsonc` | Auth settings (site URL, redirects, Google sign-in) |

@@ -224,7 +224,7 @@ const getRole = key => Object.hasOwn(roles,key) ? key : 'marketing';
 const roleKey = getRole(query.get('role') || state.role);
 const role = roles[roleKey];
 const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''}" href="${url}">${text}</a>`;
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT</span></span></a>';
+const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT</span></span></a>';
 const dockTabs = [
   { page: 'index', label: 'Home', icon: 'M3 10 12 3l9 7v10h-6v-6H9v6H3z' },
   { page: 'tracks', label: 'Tracks', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z' },
@@ -556,7 +556,7 @@ if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
   top.className = 'home-header';
-  top.innerHTML = `<div class="stage-logo"><div class="stage-logo-art"><img src="dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div>
+  top.innerHTML = `<div class="stage-logo"><div class="stage-logo-art"><img src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div>
     <div class="home-controls">
       <button class="btn binary-toggle" type="button" aria-label="Pause background animation" title="Pause background animation" hidden>
         <span data-binary-icon="pause">${icon('M9 5v14m6-14v14')}</span>

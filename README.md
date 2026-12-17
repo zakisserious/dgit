@@ -18,7 +18,8 @@ Visitors start as guests, with progress saved in the browser. After Lesson 1 the
 
 | Path | What it is |
 |---|---|
-| `index.html`, `tracks.html`, `start.html`, `learn.html`, `practice.html`, `course.html` | Pages |
+| `index.html`, `tracks.html`, `start.html`, `learn.html`, `practice.html`, `course.html`, `profile.html` | Pages |
+| `profile.js` | Profile page: stats, progress, trophies, activity, account deletion |
 | `app.js` | Site logic: tracks, lessons, XP, hearts, streaks, vault |
 | `course.js`, `course-lessons.js`, `course-guide.js` | The four courses |
 | `account.js` | Sign-in, welcome step, guest progress sync, AI feedback button, starter prompts, trophies, leaderboard, funnel events |
@@ -28,6 +29,9 @@ Visitors start as guests, with progress saved in the browser. After Lesson 1 the
 | `supabase/seed.sql` | Tracks and lessons |
 | `supabase/config.jsonc` | Auth settings (site URL, redirects, Google sign-in) |
 | `supabase/functions/grade-prompt/` | AI grading service (Edge Function) |
+| `supabase/functions/delete-account/` | Account deletion (Edge Function) |
+| `supabase/tests/` | Database smoke tests, run by CI |
+| `.github/workflows/` | CI on every push; nightly encrypted backup |
 | `docs/api-contract.md` | API contract: every call, payload and error code |
 | `docs/security-review.md` | Security review (#37): what was checked, what was fixed, open decisions |
 
@@ -97,8 +101,5 @@ Only files tracked in git are deployed, and `.vercelignore` keeps `supabase/`, `
 - **Errors and usage:** Supabase dashboard → Logs (Edge Functions → `grade-prompt`, Postgres, Auth) and Reports. Vercel → the project → Logs.
 - **AI cost guard:** at most 500 gradings a day across the whole site (`app_settings.grade_daily_site`).
 - **Funnel:** `select * from analytics_funnel;` in the SQL editor.
-- **Backups:** the Supabase Free plan has no downloadable backups. Before any risky change, run `supabase db dump --remote -f backup-schema.sql` and `supabase db dump --remote --data-only -f backup-data.sql`, and keep the files private (the data includes learners' details). Upgrade to Pro for automatic daily backups once real learners join.
+- **Backups:** the Supabase Free plan has no downloadable backups. Before any risky change, run `supabase db dump --remote -f backup-schema.sql` and `supabase db dump --remote --data-only -f backup-data.sql`, and keep the files private (the data includes learners' details). The `Backup` workflow does this nightly, encrypted, once you add the `SUPABASE_DB_URL` and `BACKUP_PASSPHRASE` repository secrets (see `.github/workflows/backup.yml`). Upgrade to Pro for Supabase's own daily backups once real learners join.
 
-## Known gap
-
-Lessons without AI grading that are finished after signing in are saved only in the browser until `submit_attempt` is built. See the open questions at the end of `docs/api-contract.md`.

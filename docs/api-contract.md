@@ -117,14 +117,14 @@ await supabase.from('lesson_completions').select('lesson_id, completed_at')
 
 ## 5. Lessons and attempts
 
-### Submit a multiple-choice or debugger answer 🔨 [lesson owner]
+### Submit a multiple-choice answer ✅
 ```js
 await supabase.rpc('submit_attempt', { lesson_id: 'marketing-1', kind: 'multiple_choice', answer: { choice: 1 }, local_day: '2026-12-15' })
 ```
 ```jsonc
 { "correct": true, "xp_awarded": 20, "lesson_completed": true, "stats": { …Stats } }
 ```
-A wrong answer costs one heart (`xp_awarded: 0`). XP is awarded only the first time a lesson is completed.
+The server checks the answer against `lesson_answer_keys` (browsers can't read that table). A wrong answer in a role lesson costs one heart; reviews of completed lessons and course checks cost nothing. XP is awarded only the first time a lesson is completed. Limit: 30 answers a minute (`too_fast`). Errors: `not_authenticated`, `invalid_payload` (kind must be `multiple_choice`, `choice` a number), `unknown_lesson`, `not_gradable` (no answer key). From the site, `dgitAccount.answered(lessonId, choice)` calls this for signed-in learners. A `prompt_debugger` kind can be added once that question type (#18) has answer keys.
 
 ### Grade a prompt (sandbox) ✅ [#21, #23]
 Edge Function `grade-prompt` (`supabase/functions/grade-prompt/`). Signed-in learners only. The AI key stays on the server. From the site, use the helper in `account.js`, which also updates the browser's XP, hearts and completed lessons:
@@ -233,9 +233,17 @@ The team reads the weekly funnel in the SQL editor: `select * from analytics_fun
 
 A nightly job (`apply_retention`, 03:00 UTC) deletes unclaimed guest sessions older than 90 days, with their events, and clears learners' prompt text from `attempts` after 90 days. Scores, feedback and XP are kept.
 
+## 12. Profile page and account deletion
+
+`profile.html` shows the signed-in learner's profile, stats, track and course progress, trophies, weekly rank, recent XP and AI feedback history, all read with the calls above. Deleting an account:
+```js
+await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } })   // → { "deleted": true }
+```
+Edge Function `delete-account`: signed-in only; deletes the auth user, and the database deletes everything they own.
+
 ## Open questions
 
 1. Should course checks award XP? They award 0 today (`course.js`), so the seed sets `xp_reward = 0` for course lessons.
 2. ~~Hearts refill~~ Decided: one heart every 4 hours, up to 5.
-3. ~~Who owns `grade-prompt`?~~ Built under #21 and #23. `submit_attempt` (multiple choice and debugger answers) still needs an owner; it should reuse `refresh_hearts` and the same hearts rules.
-4. Until `submit_attempt` exists, non-AI lessons finished after signing in are saved only in that browser, and signing out clears them. Sign-in uploads guest progress once (section 7) and copies the account's progress into the browser.
+3. ~~Who owns `grade-prompt` and `submit_attempt`?~~ Both built (Zak).
+4. ~~Lessons finished after signing in are saved only in the browser.~~ Fixed: `submit_attempt` saves them on the server.

@@ -31,7 +31,7 @@ No open high-risk issues. Two issues found in the review are fixed (below). Four
 ## Needs a decision or a later change
 
 1. **Gemini free tier.** Google may use free-tier prompts to improve its products, and its terms require the paid tier for users in the UK, EEA or Switzerland. Use the free tier only with test prompts, and switch to a paid key before the pilot (#40). Grading currently runs in `simulated` mode, so no prompt goes to any AI provider.
-2. **Account deletion.** Learners can't delete their own account yet. Until there is a button for it, delete the user in Supabase → Authentication → Users; everything they own is deleted with them.
+2. ~~**Account deletion.**~~ Done: learners can delete their account on the profile page (`delete-account` Edge Function). This also fixed a bug where deleting any user who had signed up through the site failed, because of the guest-session rule.
 3. **Two-step login (MFA)** is off by choice; see the README for how to turn it on.
 4. **CORS.** `grade-prompt` accepts requests from any website. It still needs a signed-in learner's token, so this is low risk. Limit it to the production domain once that is chosen (#39).
 

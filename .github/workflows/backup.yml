@@ -1,0 +1,49 @@
+# Nightly encrypted database backup (#39). The Supabase Free plan has no downloadable backups.
+# Needs two repository secrets, added by the project owner (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     the session pooler connection string from Supabase → Connect
+#   BACKUP_PASSPHRASE   a long random passphrase; keep a copy somewhere safe, it is needed to restore
+# The repo is public, so backups are encrypted before upload and kept for 14 days.
+# Restore: gpg --decrypt dgit-backup.tar.gz.gpg | tar xz, then psql the schema and data files.
+name: Backup
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        id: check
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "Backup secrets are not set yet; skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+      - name: Dump and encrypt
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          mkdir backup
+          supabase db dump --db-url "$DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$DB_URL" --data-only -f backup/data.sql
+          tar czf - backup | gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" --symmetric --cipher-algo AES256 -o dgit-backup.tar.gz.gpg
+          rm -rf backup
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: dgit-backup-${{ github.run_id }}
+          path: dgit-backup.tar.gz.gpg
+          retention-days: 14

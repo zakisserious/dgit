@@ -25,6 +25,36 @@ function addCertificatePetals() {
   document.body.append(field);
 }
 
+function waitForCertificateArtwork(container) {
+  const pending = new Set(container.querySelectorAll('img'));
+  let timeout;
+  const ready = Promise.all([...pending].map(async image => {
+    try {
+      if (image.decode) {
+        await image.decode();
+      } else if (!image.complete) {
+        await new Promise((resolve, reject) => {
+          image.addEventListener('load', resolve, {once: true});
+          image.addEventListener('error', reject, {once: true});
+        });
+      }
+      if (!image.naturalWidth) image.hidden = true;
+    } catch {
+      image.hidden = true;
+    } finally {
+      pending.delete(image);
+    }
+  }));
+  const deadline = new Promise(resolve => {
+    timeout = setTimeout(() => {
+      // Avoid a late-loading image appearing after the certificate has been revealed.
+      for (const image of pending) image.hidden = true;
+      resolve();
+    }, 60000);
+  });
+  return Promise.race([ready, deadline]).finally(() => clearTimeout(timeout));
+}
+
 function renderCourseCertificate() {
   const historyLink = button('progression.html', 'Back to course progression');
   if (!requestedCourse) {
@@ -167,6 +197,18 @@ function renderCourse(moveFocus = false) {
 
 if (query.get('certificate') === '1') {
   renderCourseCertificate();
+  const artwork = main.querySelector('.certificate-display');
+  if (artwork) {
+    const ready = waitForCertificateArtwork(artwork);
+    if (window.playSiteIntro) {
+      window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
+    } else {
+      ready.then(() => document.documentElement.classList.remove('has-certificate-intro'));
+    }
+  } else {
+    document.documentElement.classList.remove('has-certificate-intro');
+    document.querySelector('.site-intro')?.remove();
+  }
 } else if (course.format === 'self-paced') {
   passed = getCourseProgress(course).checks;
   selected = lessons.findIndex((_, i) => !passed.includes(i));

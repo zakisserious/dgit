@@ -750,6 +750,7 @@ body[data-page="index"] header.has-docked-wordmark{background:var(--bg);box-shad
 }
 .certificate-blossom-top { top: 0; left: 0; }
 .certificate-blossom-bottom { bottom: 0; right: 0; transform: rotate(180deg); }
+.certificate-display img[hidden] { display: none; }
 .course-certificate {
   position: relative;
   z-index: 1;
@@ -953,6 +954,53 @@ body[data-page="index"] :is(#how,#tech-tracks){scroll-margin-top:85px}
   }
 }
 .site-intro{display:none}
+.has-certificate-intro body { overflow: hidden; }
+.has-certificate-intro .site-intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: auto;
+}
+.has-certificate-intro .site-intro-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 50%,var(--stage-glow),transparent 55%),var(--bg);
+}
+.certificate-intro-label { display: none; }
+.has-certificate-intro .certificate-intro-label {
+  position: absolute;
+  display: block;
+  bottom: 12%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.has-certificate-intro .site-intro-phrase {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+}
+.certificate-intro-static .site-intro-phrase::before {
+  content: "DGIT.";
+  font: 800 clamp(2.5rem, 10vw, 6rem)/1 var(--heading-font);
+  color: var(--ink);
+}
+.certificate-intro-static .site-intro-phrase > * { display: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .has-certificate-intro .site-intro-phrase::before {
+    content: "DGIT.";
+    font: 800 clamp(2.5rem, 10vw, 6rem)/1 var(--heading-font);
+    color: var(--ink);
+  }
+  .has-certificate-intro .site-intro-phrase > * { display: none; }
+}
+@media print { .site-intro { display: none!important; } }
 @media (prefers-reduced-motion: no-preference){
   .has-site-intro .site-intro{
     display:block;

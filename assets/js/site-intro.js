@@ -9,9 +9,10 @@
   const handoffDuration = 200;
   const letterInkWidths = [0.79, 0.79, 0.47, 0.79];
 
-  window.playSiteIntro = (destination, brandLetters) => {
+  window.playSiteIntro = (destination, brandLetters, { ready } = {}) => {
     const root = document.documentElement;
     const intro = document.querySelector('.site-intro');
+    const certificate = Boolean(ready);
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
     const controller = new AbortController();
     const {signal} = controller;
@@ -23,14 +24,23 @@
       controller.abort();
       timers.forEach(timer => clearTimeout(timer));
       animations.forEach(animation => animation.cancel());
-      destination.classList.remove('intro-landed');
-      root.classList.remove('has-site-intro');
-      intro.remove();
+      destination?.classList.remove('intro-landed');
+      root.classList.remove('has-site-intro', 'has-certificate-intro', 'certificate-intro-static');
+      intro?.remove();
     }
 
-    if (!root.classList.contains('has-site-intro') || !motion.matches || matchMedia('(forced-colors: active)').matches ||
-        !brandLetters?.length || window.scrollY || document.hidden) {
+    const introClass = certificate ? 'has-certificate-intro' : 'has-site-intro';
+    if (!root.classList.contains(introClass) || !intro) {
       finish();
+      return;
+    }
+    const waitWithoutMotion = () => {
+      root.classList.add('certificate-intro-static');
+      ready.then(finish, finish);
+    };
+    if (!motion.matches || matchMedia('(forced-colors: active)').matches ||
+        !brandLetters?.length || (!certificate && window.scrollY) || document.hidden) {
+      if (certificate) waitWithoutMotion(); else finish();
       return;
     }
 
@@ -39,13 +49,14 @@
     const backdrop = intro.querySelector('.site-intro-backdrop');
     const target = destination.getBoundingClientRect();
     const viewport = intro.getBoundingClientRect();
-    if (!target.width || !target.height || !phrase.animate) {
-      finish();
+    if ((!certificate && (!target.width || !target.height)) || !phrase.animate) {
+      if (certificate) waitWithoutMotion(); else finish();
       return;
     }
 
-    const startWidth = Math.min(430, viewport.width * 0.48, target.width * 0.56);
-    const startScale = startWidth / target.width;
+    const startWidth = certificate ? Math.min(430, viewport.width * 0.62)
+      : Math.min(430, viewport.width * 0.48, target.width * 0.56);
+    const startHeight = certificate ? startWidth * 13 / 80 : target.height * startWidth / target.width;
 
     const letters = Array.from(phraseText, (letter, index) => {
       const element = document.createElement('span');
@@ -70,7 +81,7 @@
     const centerY = viewport.top + viewport.height / 2;
     const dotSize = startWidth * 0.031;
     const dotX = centerX + startWidth * (0.5 + 0.015) + dotSize / 2;
-    const dotY = centerY + target.height * startScale / 2 - dotSize / 2;
+    const dotY = centerY + startHeight / 2 - dotSize / 2;
     const dotScale = dotSize / periodRect.width;
     timers.push(setTimeout(() => {
       period.classList.add('typed');
@@ -96,7 +107,7 @@
         const x = targetX - (rect.left + rect.width / 2);
         const y = centerY - (rect.top + rect.height / 2);
         const scaleX = startWidth * width / (rect.width * ink);
-        const scaleY = target.height * startScale / (rect.height * 0.7);
+        const scaleY = startHeight / (rect.height * 0.7);
         // Crop a letter from the same mask used by the homepage, keeping its exact proportions.
         letter.style.setProperty('--letter-ink-width', `${ink * 100}%`);
         letter.style.setProperty('--letter-mask-width', `${100 / width}%`);
@@ -108,19 +119,38 @@
       }
     });
 
+    timers.push(setTimeout(() => phrase.classList.add('gathering'), gatherStart));
+    if (certificate) {
+      // Hold the completed wordmark in the centre until the certificate is ready to paint.
+      const formed = new Promise(resolve => timers.push(setTimeout(resolve, dockStart + handoffDuration)));
+      window.addEventListener('pagehide', finish, {once: true, signal});
+      motion.addEventListener('change', () => {
+        if (motion.matches) return;
+        timers.forEach(timer => clearTimeout(timer));
+        animations.forEach(animation => animation.cancel());
+        waitWithoutMotion();
+      }, {once: true, signal});
+      Promise.all([ready, formed]).then(() => {
+        if (signal.aborted) return;
+        const fade = intro.animate([{opacity: 1}, {opacity: 0}], {duration: 300, fill: 'both'});
+        animations.push(fade);
+        fade.finished.then(finish, finish);
+      }, finish);
+      return;
+    }
+
     for (const event of ['pointerdown', 'keydown', 'scroll', 'resize', 'pagehide']) {
       window.addEventListener(event, finish, {once: true, passive: true, signal});
     }
     motion.addEventListener('change', finish, {once: true, signal});
 
-    timers.push(setTimeout(() => phrase.classList.add('gathering'), gatherStart));
     const dockOffset = dockStart / duration;
     const glide = 'cubic-bezier(.3,.68,.15,1)';
     function dockingFrames(box) {
       const offsetX = box.left + box.width / 2 - centerX;
       const offsetY = box.top + box.height / 2 - centerY;
       const scaleX = box.width / startWidth;
-      const scaleY = box.height / (target.height * startScale);
+      const scaleY = box.height / startHeight;
       return [
         {transform: 'translate3d(-50%, -50%, 0) scale(1, 1)', offset: 0},
         {transform: 'translate3d(-50%, -50%, 0) scale(1, 1)', offset: dockOffset, easing: glide},

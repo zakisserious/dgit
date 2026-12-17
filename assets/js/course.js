@@ -217,19 +217,17 @@ if (query.get('certificate') === '1') {
   renderCourseCertificate();
   const artwork = main.querySelector('.certificate-display');
   if (artwork) {
-    const headingFont = waitForCertificateFont('700 48px "DGIT Pixel"', 'certificate-heading-fallback');
+    const headingFont = waitForCertificateFont('800 48px "DGIT Pixel"', 'certificate-heading-fallback');
     const bodyFont = waitForCertificateFont('400 16px "Bricolage Grotesque"', 'certificate-body-fallback');
     const ready = Promise.all([waitForCertificateArtwork(artwork), headingFont, bodyFont]).then(() => {
       // Recalculate the certificate layout before fading away the loading screen.
       artwork.getBoundingClientRect();
     });
-    headingFont.then(() => {
-      if (window.playSiteIntro) {
-        window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
-      } else {
-        ready.then(() => document.documentElement.classList.remove('has-certificate-intro'));
-      }
-    });
+    if (window.playSiteIntro) {
+      window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
+    } else {
+      ready.then(() => document.documentElement.classList.remove('has-certificate-intro'));
+    }
   } else {
     document.documentElement.classList.remove('has-certificate-intro');
     document.querySelector('.site-intro')?.remove();

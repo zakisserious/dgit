@@ -1456,3 +1456,26 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
   .course-branch .course-branch-arm { left: auto; right: 100%; transform: scaleX(-1); height: 52px; }
   .completion-card, .course-branch-card { padding: 12px; }
 }
+
+/* The certificate is already laid out at final size when the loading screen fades. */
+.printing-certificate .page { animation: none; }
+.has-certificate-intro .site-intro-phrase { width: min(62vw, 430px); aspect-ratio: 80 / 13; }
+.has-certificate-intro .site-intro-phrase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  mask: var(--wordmark-mask) center / 100% 100% no-repeat;
+}
+.has-certificate-intro .site-intro-phrase::after {
+  content: "";
+  position: absolute;
+  left: 101.5%;
+  bottom: 0;
+  width: 3.1%;
+  aspect-ratio: 1;
+  background: var(--ink);
+  animation: wordmark-blink 1.15s step-end infinite;
+}
+.has-certificate-intro .site-intro-phrase > * { display: none; }
+.has-certificate-intro .certificate-intro-label { font-family: system-ui, sans-serif; }

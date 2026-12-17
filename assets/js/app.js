@@ -1,5 +1,5 @@
 ﻿const roles = {
-  marketing: {name:'Marketing', icon:'✳', work:'Write campaign briefs and turn customer insights into copy.', example:'Draft a launch email for returning customers. Use a warm tone, stay under 120 words, and flag any claim that needs evidence.',
+  marketing: {name:'Marketing', icon:'flag.png', work:'Write campaign briefs and turn customer insights into copy.', example:'Draft a launch email for returning customers. Use a warm tone, stay under 120 words, and flag any claim that needs evidence.',
     modules: [
     {
       title: "Campaign briefs",
@@ -27,7 +27,7 @@
     }
     ]
   },
-  finance: {name:'Finance', icon:'↗', work:'Explain variances, summarize reports, and check the numbers behind AI output.', example:'Summarize the three largest budget variances in this sample table. Show the source figures and list questions for the budget owner.',
+  finance: {name:'Finance', icon:'calculator.png', work:'Explain variances, summarize reports, and check the numbers behind AI output.', example:'Summarize the three largest budget variances in this sample table. Show the source figures and list questions for the budget owner.',
     modules: [
     {
       title: "Variance analysis",
@@ -55,7 +55,7 @@
     }
     ]
   },
-  project: {name:'Project Management', icon:'▦', work:'Turn messy notes into action plans, status updates, and risk registers.', example:'Turn these meeting notes into an action log with owners, dates, and open decisions. Mark any missing owner as unassigned.',
+  project: {name:'Project Management', icon:'cogs.png', work:'Turn messy notes into action plans, status updates, and risk registers.', example:'Turn these meeting notes into an action log with owners, dates, and open decisions. Mark any missing owner as unassigned.',
     modules: [
     {
       title: "Action logs",
@@ -83,7 +83,7 @@
     }
     ]
   },
-  sales: {name:'Sales', icon:'◎', work:'Prepare outreach, follow up after calls, and capture next steps.', example:'Draft a follow-up email from these sales call notes. Confirm the agreed next step, keep it under 100 words, and leave out any pricing or delivery promises.',
+  sales: {name:'Sales', icon:'crown.png', work:'Prepare outreach, follow up after calls, and capture next steps.', example:'Draft a follow-up email from these sales call notes. Confirm the agreed next step, keep it under 100 words, and leave out any pricing or delivery promises.',
     modules: [
     {
       title: "Sales outreach",
@@ -111,7 +111,7 @@
     }
     ]
   },
-  hr: {name:'HR', icon:'✿', work:'Draft onboarding checklists and clear internal communications.', example:'Turn these onboarding notes into a first-week checklist for a new hire. Group tasks by day, identify who can help, and flag any missing instructions.',
+  hr: {name:'HR', icon:'message.png', work:'Draft onboarding checklists and clear internal communications.', example:'Turn these onboarding notes into a first-week checklist for a new hire. Group tasks by day, identify who can help, and flag any missing instructions.',
     modules: [
     {
       title: "Onboarding plans",
@@ -224,29 +224,33 @@ const getRole = key => Object.hasOwn(roles,key) ? key : 'marketing';
 const roleKey = getRole(query.get('role') || state.role);
 const role = roles[roleKey];
 const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''}" href="${url}">${text}</a>`;
+const pixelIcon = file => `<img class="pixel-icon ${file.endsWith('.svg') ? 'pixel-mono' : 'pixel-color'}" src="assets/img/icons/${file}" alt="" width="32" height="32" decoding="async">`;
+const courseArtwork = ['ai-brain.png', 'typewriter.png', 'calculator.png', 'notes.svg', 'microchip.png',
+  'cogs.png', 'robot.png', 'message.png', 'ruler.png', 'lock.svg'];
 const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT</span></span></a>';
 const dockTabs = [
-  { page: 'index', label: 'Home', icon: 'M3 10 12 3l9 7v10h-6v-6H9v6H3z' },
-  { page: 'tracks', label: 'Tracks', icon: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z' },
-  { page: 'learn', label: 'Learn', icon: 'M12 6C9 3 6 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-3-1-6-1-9 2zm0 0v15' },
-  { page: 'practice', label: 'Practice', icon: 'M8 6 3 12l5 6m8-12 5 6-5 6m-2-14-4 16' },
-  { page: 'start', label: 'Get started', icon: 'M5 19 19 5M8 5h11v11' }
+  { page: 'index', label: 'Home', icon: 'home.svg' },
+  { page: 'tracks', label: 'Tracks', icon: 'tracks.svg' },
+  { page: 'learn', label: 'Learn', icon: 'learn.svg' },
+  { page: 'practice', label: 'Practice', icon: 'practice.svg' },
+  { page: 'start', label: 'Get started', icon: 'start.svg' }
 ];
 const morePages = [
-  { page: 'progression', label: 'Course progression' },
-  { page: 'leaderboard', label: 'Leaderboard' },
-  { page: 'profile', label: 'Profile' }
+  { page: 'progression', label: 'Course progression', icon: 'certificate.png' },
+  { page: 'leaderboard', label: 'Leaderboard', icon: 'trophy.svg' },
+  { page: 'profile', label: 'Profile', icon: 'robot.png' }
 ];
 const isLearnerPage = ['learn', 'course', 'practice', 'progression', 'leaderboard', 'profile'].includes(page);
 const header = document.querySelector('header');
 const footer = document.querySelector('footer');
 const themeButton = `<button class="btn" id="theme" type="button" aria-label="Dark mode" aria-pressed="${state.dark === true}">◐</button>`;
 const publicHeader = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions">${themeButton}${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
-const footerContent = `<div class="wrap foot">${brand}<p>Practical AI skills for the work you do.</p><a href="tracks.html">Explore tracks ↗</a></div>`;
+const footerContent = `<div class="wrap foot">${brand}<div class="footer-notes"><p>Practical AI skills for the work you do.</p><a class="icon-credit" href="https://streamlinehq.com">Icons by Streamline</a></div><a href="tracks.html">Explore tracks ↗</a></div>`;
 const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 document.body.classList.toggle('dark',state.dark === true);
-setDgitWordmark();
+document.documentElement.classList.toggle('dark', state.dark === true);
+const wordmarkLetters = setDgitWordmark();
 footer.innerHTML = footerContent;
 renderDock();
 if (isLearnerPage) {
@@ -257,9 +261,9 @@ if (isLearnerPage) {
       ${Object.entries(roles).map(([id,item]) => `<option value="${id}" ${id === roleKey ? 'selected' : ''}>${item.name}</option>`).join('')}
     </select>
     <div class="app-stats" aria-label="Learning stats" role="group">
-      <span class="chip"><span aria-hidden="true">🔥</span> <span data-stat="streak"></span></span>
-      <span class="chip"><span aria-hidden="true">⚡</span> <span data-stat="xp"></span></span>
-      <span class="chip"><span aria-hidden="true">♥</span> <span data-stat="hearts"></span></span>
+      <span class="chip">${pixelIcon('streak.svg')} <span data-stat="streak"></span></span>
+      <span class="chip">${pixelIcon('xp.svg')} <span data-stat="xp"></span></span>
+      <span class="chip">${pixelIcon('heart.png')} <span data-stat="hearts"></span></span>
     </div>
     ${themeButton}
   </div>`;
@@ -275,6 +279,7 @@ if (isLearnerPage) {
 }
 document.querySelector('#theme').onclick = event => {
   state.dark = document.body.classList.toggle('dark');
+  document.documentElement.classList.toggle('dark', state.dark);
   event.currentTarget.setAttribute('aria-pressed',state.dark);
   save();
 };
@@ -294,13 +299,13 @@ function renderDock() {
     <span class="dock-highlight" aria-hidden="true"></span>
     ${dockTabs.map((tab, index) => {
       const current = index === selected ? `data-highlighted aria-current="${page === tab.page ? 'page' : 'location'}"` : '';
-      return `<a class="dock-tab" href="${tab.page}.html" data-dock-tab="${index}" ${current}>${icon(tab.icon)}<span>${tab.label}</span></a>`;
+      return `<a class="dock-tab" href="${tab.page}.html" data-dock-tab="${index}" ${current}>${pixelIcon(tab.icon)}<span>${tab.label}</span></a>`;
     }).join('')}
     <button class="dock-tab" type="button" popovertarget="dock-more" ${moreActive ? 'data-highlighted aria-current="location"' : ''}>
-      ${icon('M5 12h.01M12 12h.01M19 12h.01')}<span>More</span>
+      ${pixelIcon('menu.svg')}<span>More</span>
     </button>
     <div class="dock-more" id="dock-more" popover>
-      ${morePages.map(item => `<a href="${item.page}.html" data-dock-tab="${moreIndex}" ${page === item.page ? 'aria-current="page"' : ''}>${item.label}</a>`).join('')}
+      ${morePages.map(item => `<a href="${item.page}.html" data-dock-tab="${moreIndex}" ${page === item.page ? 'aria-current="page"' : ''}>${pixelIcon(item.icon)}<span>${item.label}</span></a>`).join('')}
     </div>`;
   footer.append(dock);
 
@@ -345,7 +350,7 @@ function updateShellStats() {
     stat.textContent = labels[stat.dataset.stat];
   });
 }
-const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="symbol" aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose track ↗</span></a>`).join('');
+const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="symbol" aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose track ↗</span></a>`).join('');
 const intro = (tag,title,description) => `<p class="eyebrow">${tag}</p><h1>${title}</h1><p class="lede">${description}</p>`;
 const pageShell = (contents,narrow=false) => `<div class="wrap page ${narrow?'narrow':''}">${contents}</div>`;
 const comparison = () => `<section class="panel" aria-labelledby="comparison-heading">
@@ -458,41 +463,46 @@ function setDgitWordmark() {
   const root = document.documentElement;
   root.style.setProperty('--wordmark-mask', `url("${canvas.toDataURL()}")`);
   root.classList.add('has-dgit-wordmark');
+  return letters.map(strokes => {
+    const left = Math.min(...strokes.map(([x]) => x));
+    const right = Math.max(...strokes.map(([x, , width]) => x + width));
+    return {left: left / 48, width: (right - left) / 48};
+  });
 }
 
 const techTracks = [
   {
-    slug: 'python-ai', title: 'Python for AI and Data Science',
+    slug: 'python-ai', title: 'Python for AI and Data Science', icon: 'ai-brain.png',
     outcome: 'Build a data tool and automate a task with Python.',
     topics: 'Python, data analysis, AI-assisted coding, APIs, and automation.',
     project: 'Build a small app that reads a CSV, answers questions about the data, and exports a summary you can verify against the source.'
   },
   {
-    slug: 'web-development', title: 'Web Development',
+    slug: 'web-development', title: 'Web Development', icon: 'coding.png',
     outcome: 'Publish a website people can use and share.',
     topics: 'HTML, CSS, JavaScript, React, and deployment.',
     project: 'Build a responsive event site with a schedule and an interactive filter. Deploy it and check it on a phone.'
   },
   {
-    slug: 'mobile-apps', title: 'Mobile App Development',
+    slug: 'mobile-apps', title: 'Mobile App Development', icon: 'mobile.svg',
     outcome: 'Build an app you can try on your phone.',
     topics: 'React Native, device APIs, and App Store and Google Play release workflows.',
     project: 'Build a habit tracker with a home screen, a daily check-in, and local progress that survives restarting the app.'
   },
   {
-    slug: 'game-development', title: 'Game Development',
+    slug: 'game-development', title: 'Game Development', icon: 'arcade.png',
     outcome: 'Build a game you can share with friends.',
     topics: 'Game loops, physics, level design, sound, and multiplayer concepts.',
     project: 'Build a one-level arcade game with a clear goal, a scoring system, and a restart button. Ask someone to play it and revise one part from their feedback.'
   },
   {
-    slug: 'electronics-robotics', title: 'Electronics & Robotics',
+    slug: 'electronics-robotics', title: 'Electronics & Robotics', icon: 'robot.png',
     outcome: 'Build a device that responds to its surroundings.',
     topics: 'Arduino, Raspberry Pi, sensors, motors, and embedded code.',
     project: 'Build a tabletop rover that uses a distance sensor to stop before it reaches an obstacle.'
   },
   {
-    slug: '3d-modelling', title: '3D Modelling & Printing',
+    slug: '3d-modelling', title: '3D Modelling & Printing', icon: 'module.png',
     outcome: 'Design and print a part you can hold and use.',
     topics: 'Tinkercad, Fusion 360, slicing, FDM printing, and geometry.',
     project: 'Measure a cable and model a clip for it. Slice and print a test piece, then adjust the fit in the model.'
@@ -516,8 +526,8 @@ function homeLearningSections() {
     <h2 id="tech-tracks-heading">Tech tracks</h2>
     <p class="muted">Find a project you’d like to build and explore the tools you’ll need.</p>
     <div class="tech-track-grid accent-card-grid">
-      ${techTracks.map(({slug, title, outcome, topics}) => `<a class="tech-track-card" href="tracks.html?tech=${slug}" aria-labelledby="tech-${slug}">
-        <h3 id="tech-${slug}">${title}</h3>
+      ${techTracks.map(({slug, title, outcome, topics, icon: artwork}) => `<a class="tech-track-card" href="tracks.html?tech=${slug}" aria-labelledby="tech-${slug}">
+        <div class="tech-card-heading"><h3 id="tech-${slug}">${title}</h3>${pixelIcon(artwork)}</div>
         <p class="tech-track-outcome">${outcome}</p>
         <p class="tech-track-topics">${topics}</p>
         <span class="tech-track-action">Explore track <span aria-hidden="true">&#8599;</span></span>
@@ -569,10 +579,10 @@ if (page === 'index') {
   const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
   const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="208" height="106"></canvas></span>';
-  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT</span></h1><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap">${homeLearningSections()}<section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${item.icon}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
+  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT</span></h1><section class="stage-courses wrap" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading" class="eyebrow">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section><div class="wrap">${homeLearningSections()}<section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
   const logo = top.querySelector('.stage-logo img');
   enableStageLogoTilt(logo);
-  window.playSiteIntro?.(logo);
+  window.playSiteIntro?.(main.querySelector('.home-wordmark'), wordmarkLetters);
   const caption = document.querySelector('#stage-caption');
   const defaultCaption = caption.textContent;
   let captionMotion;
@@ -607,7 +617,7 @@ if (page === 'tracks') {
     main.innerHTML = pageShell(`${intro('Learning tracks','AI for your field','Pick a track to practice the tasks you already work on.')}<div class="grid accent-card-grid role-card-grid">${roleCards()}</div><section class="section curriculum" id="curriculum">
       <h2>Course curriculum</h2>
       <div class="grid curriculum-grid accent-card-grid">${courseCatalog.map(course => `<article class="card" id="course-${course.id}">
-        <p class="eyebrow">${course.level} &middot; ${course.modules.length} modules</p>
+        <div class="course-card-meta"><p class="eyebrow">${course.level} &middot; ${course.modules.length} modules</p>${pixelIcon(courseArtwork[course.id - 1] ?? 'module.png')}</div>
         <h3>${course.title}</h3><p>${course.description}</p>
         ${course.projectTitle ? `<p><strong>Final project</strong> &middot; ${course.projectTitle}</p>` : ''}
         ${button('course.html?id=' + course.id, course.format === 'self-paced' ? 'Open course' : 'View outline', course.format === 'self-paced')}
@@ -668,7 +678,7 @@ function openSheet(title, content, returnFocus) {
 }
 
 function openFirstLessonReward(returnFocus, preview) {
-  openSheet('You earned 20 XP!', `<p class="eyebrow">First lesson complete</p>
+  openSheet('You earned 20 XP!', `<div class="reward-banner">${pixelIcon('flag.png')}<p class="eyebrow">First lesson complete</p></div>
     <p>Your XP and streak are saved in this browser.</p>
     ${preview ? `<div class="reward-signup">
       <p class="eyebrow">Sign-up preview</p>
@@ -810,7 +820,7 @@ function renderCourseProgression() {
       ${completed.map(({course, progress}) => `<li class="completion-entry ${cardStyles[(course.id * 3 + 1) % cardStyles.length]}${tintedCourses.has(course.id) ? ' completion-tinted' : ''}">
         <article class="completion-card">
           <p class="completion-meta"><span>${progress.completedAt ? courseCompletionDate(progress.completedAt) : 'Course completed'}</span><span>${course.level}</span></p>
-          <h3>${course.title}</h3>
+          <div class="completion-card-heading"><h3>${course.title}</h3>${pixelIcon('certificate.png')}</div>
           <p>${course.modules.length} understanding checks passed</p>
           <div class="actions">${button('course.html?id=' + course.id, 'Review course')}
             ${button('course.html?id=' + course.id + '&amp;certificate=1', 'View certificate', true)}</div>
@@ -851,7 +861,7 @@ function renderLearn() {
       <ol class="skill-map" role="list">${chapters.map(({index, title}, position) => {
         const status = done.includes(index) ? 'complete' : index === next ? 'current' : 'locked';
         const marker = status === 'complete' ? '✓' : status === 'current' ? position + 1
-          : icon('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z');
+          : pixelIcon('lock.svg');
         return `<li class="skill-step ${status}" ${status === 'current' ? 'aria-current="step"' : ''}>
           <span class="skill-node" aria-hidden="true">${marker}</span>
           <div class="skill-chapter">
@@ -936,7 +946,7 @@ if (page === 'learn') {
 if (page === 'progression') renderCourseProgression();
 if (page === 'leaderboard') {
   main.innerHTML = pageShell(`
-    <h1>Leaderboard</h1>
+    <div class="pixel-page-heading"><h1>Leaderboard</h1>${pixelIcon('crown.png')}</div>
     <section class="panel">
       <h2>Your XP</h2>
       <p><strong id="leaderboard-xp"></strong> earned on this device.</p>
@@ -947,7 +957,7 @@ if (page === 'leaderboard') {
 }
 if (page === 'profile') {
   main.innerHTML = pageShell(`
-    <h1>Profile</h1>
+    <div class="pixel-page-heading"><h1>Profile</h1>${pixelIcon('robot.png')}</div>
     <section class="panel">
       <h2>Learning preferences</h2>
       <dl class="profile-details">

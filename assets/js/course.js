@@ -30,12 +30,13 @@ function renderCourseCertificate() {
   main.innerHTML = pageShell(`<div class="actions certificate-actions">${historyLink}${courseLink}
       <button type="button" class="btn primary" id="print-certificate">Print certificate</button></div>
     <article class="course-certificate" aria-labelledby="certificate-heading">
-      <img src="assets/img/dgit-logo-transparent.png" alt="" width="84" height="57">
+      <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="84" height="57">${pixelIcon('certificate.png')}</div>
       <p class="eyebrow">DGIT</p>
       <h1 id="certificate-heading">Certificate of completion</h1>
       <h2>${course.title}</h2>
       <p>All ${progress.checks.length} understanding checks passed.</p>
       ${progress.completedAt ? `<p>Completed ${courseCompletionDate(progress.completedAt)}</p>` : ''}
+      <p class="certificate-icon-credit"><a href="https://streamlinehq.com">Icons by Streamline</a></p>
     </article>`, true);
   main.querySelector('#print-certificate').onclick = () => window.print();
 }

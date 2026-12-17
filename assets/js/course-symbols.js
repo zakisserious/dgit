@@ -30,22 +30,37 @@
       return [Math.sin(angle) * (24 + lane * 4), Math.sin(angle * 2) * (8 + lane * 2) + (lane - 1) * 2];
     },
     (t, lane) => {
-      const angle = t * turn + lane * 0.12;
-      const x = Math.cos(angle) * (15 + lane * 7);
-      const y = Math.sin(angle) * (4 + lane * 4);
-      return [x * 0.92 - y * 0.39, x * 0.39 + y * 0.92];
-    }
+      const vertices = [[-26, 16], [0, -24], [26, 16]];
+      const segment = Math.min(2, Math.floor(t * 3));
+      const fraction = t * 3 - segment;
+      const [x, y] = vertices[segment];
+      const [nextX, nextY] = vertices[(segment + 1) % vertices.length];
+      const size = 0.44 + lane * 0.28;
+      return [(x + (nextX - x) * fraction) * size, (y + (nextY - y) * fraction) * size];
+    },
+    (t, lane) => [(t - 0.5) * 51, Math.abs(t - 0.5) * 43 - 12 + (lane - 1) * 4.7]
   ].map(formation => Array.from({length: particleCount}, (_, index) =>
     formation((index % perLane) / (perLane - 1), Math.floor(index / perLane), index)));
 
-  function chooseFormation(symbol) {
-    const offset = 1 + Math.floor(Math.random() * (formations.length - 1));
-    symbol.formation = (symbol.formation + offset) % formations.length;
+  function chooseFormation(symbol, symbols) {
+    const reserved = new Set();
+    for (const current of symbols) {
+      reserved.add(current.formation);
+      if (current.time < current.formationRelease) reserved.add(current.previousFormation);
+    }
+    const available = formations.map((_, index) => index).filter(index => !reserved.has(index));
+    if (!available.length) {
+      symbol.nextFormation = symbol.time + 0.25;
+      return;
+    }
+    symbol.previousFormation = symbol.formation;
+    symbol.formationRelease = symbol.time + 0.85;
+    symbol.formation = available[Math.floor(Math.random() * available.length)];
     symbol.nextFormation = symbol.time + 4.4 + Math.random() * 2;
   }
 
-  function arrange(symbol, seconds, still) {
-    if (!still && symbol.time >= symbol.nextFormation) chooseFormation(symbol);
+  function arrange(symbol, seconds, still, symbols) {
+    if (!still && symbol.time >= symbol.nextFormation) chooseFormation(symbol, symbols);
     const pattern = formations[symbol.formation];
     const sway = still ? 0 : Math.sin(symbol.time * 1.05 + symbol.index) * 0.19;
     const breath = still ? 1 : 1 + Math.cos(symbol.time * 1.6 + symbol.index) * 0.065;
@@ -237,7 +252,7 @@
       context.setTransform(canvas.width / width, 0, 0, canvas.height / height, canvas.width / 2, canvas.height / 2);
       const symbol = {
         link, canvas, context, index, time: 0, formation: index % formations.length,
-        nextFormation: 4.6 + index * 0.6, phase: 'idle', pointer: null,
+        nextFormation: 4.6 + index * 0.6, formationRelease: 0, phase: 'idle', pointer: null,
         dots: Array.from({length: particleCount}, (_, dot) => ({
           x: 0, y: 0, radius: 1.08 + Math.random() ** 1.35 * 1.03, accent: dot % 7 === 0,
           driftPhase: dot * 2.4
@@ -256,7 +271,7 @@
         symbol.pointer = null;
         if (symbol.phase === 'idle') return;
         symbol.phase = 'idle';
-        chooseFormation(symbol);
+        chooseFormation(symbol, symbols);
       };
       symbol.link.addEventListener('pointerleave', regroup);
       symbol.link.addEventListener('pointercancel', regroup);
@@ -307,7 +322,7 @@
         }
         if (symbol.phase === 'scatter') advanceScatter(symbol, seconds);
         else if (symbol.phase === 'orbit') advanceOrbit(symbol, seconds);
-        else arrange(symbol, seconds, still);
+        else arrange(symbol, seconds, still, symbols);
         if (!still) reactNearPointer(symbol, seconds);
         draw(symbol, color, accent);
       }

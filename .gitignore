@@ -4,3 +4,4 @@ supabaseenv.txt
 supabase/.env
 .env.local
 .omc/
+.vercel

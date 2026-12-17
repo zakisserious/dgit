@@ -112,10 +112,22 @@
           `<option ${item === level ? 'selected' : ''}>${item}</option>`).join('')}</select>
         <fieldset><legend>Daily goal</legend>${[5, 10].map(minutes =>
           `<label><input type="radio" name="daily_goal_min" value="${minutes}" ${minutes === goal ? 'checked' : ''}> ${minutes} minutes</label>`).join('')}</fieldset>
+        ${welcome && needsPassword() ? `<label for="welcome-password">Create a password</label>
+        <input id="welcome-password" name="password" type="password" autocomplete="new-password" required>
+        <label for="welcome-confirm">Type it again</label>
+        <input id="welcome-confirm" name="confirm" type="password" autocomplete="new-password" required>
+        <p class="muted">${passwordRule} Next time you can sign in with your email and password.</p>` : ''}
         <button class="btn primary" type="submit">${welcome ? 'Save and continue' : 'Save changes'}</button>
         <p class="feedback" role="status" id="profile-status"></p>
       </form>`);
     const form = dialog.querySelector('#profile-form');
+    // Email-link accounts can't skip the welcome step while they still need a password.
+    if (welcome && needsPassword()) {
+      dialog.querySelector('.close')?.remove();
+      const keep = event => { if (dialog.querySelector('#welcome-password')) event.preventDefault(); };
+      dialog.addEventListener('cancel', keep);
+      dialog.addEventListener('close', () => dialog.removeEventListener('cancel', keep), { once: true });
+    }
     form.onsubmit = async event => {
       event.preventDefault();
       const data = new FormData(form);
@@ -129,7 +141,21 @@
       const status = form.querySelector('#profile-status');
       if (changes.display_name.length < 2) { status.textContent = 'Use at least 2 characters.'; return; }
       if (!profile.onboarded_at) changes.onboarded_at = new Date().toISOString();
+      const newPassword = form.querySelector('#welcome-password');
+      if (newPassword) {
+        if (!passwordOk(newPassword.value)) { status.textContent = passwordRule; newPassword.focus(); return; }
+        if (newPassword.value !== form.querySelector('#welcome-confirm').value) { status.textContent = 'The two passwords don’t match.'; return; }
+      }
       form.querySelector('[type=submit]').disabled = true;
+      if (newPassword) {
+        const saved = await savePassword(newPassword.value);
+        if (saved.error) {
+          status.textContent = saved.error.code === 'weak_password' ? passwordRule : 'Couldn’t save your password. Try again.';
+          form.querySelector('[type=submit]').disabled = false;
+          return;
+        }
+        if (saved.data?.user) user = saved.data.user;
+      }
       const { error } = await client.from('profiles').update(changes).eq('id', user.id);
       if (error) {
         status.textContent = 'Couldn’t save. Try again.';
@@ -162,6 +188,7 @@
     await loadProfile();
     renderAccountButton();
     if (!profile.onboarded_at) profilePanel(true);
+    else if (needsPassword()) passwordPanel('required');
     pageFeatures();
     announce();
   }
@@ -179,9 +206,17 @@
     const progress = sheet ? `<div class="stats"><span class="chip">⚡ ${state.xp} XP</span><span class="chip">${state.streak}-day streak</span><span class="chip">♥ ${state.hearts} hearts</span></div>` : '';
     openDialog(`<p class="eyebrow">${sheet ? 'Lesson 1 complete' : 'Your account'}</p><h3>${title}</h3><p class="muted">${intro}</p>${progress}
       <button class="btn primary" id="google-sign-in" type="button">Continue with Google</button>
-      <form id="email-sign-in"><label for="sign-in-email">Or get a sign-in link by email</label>
+      <form id="email-sign-in" novalidate>
+        <p class="auth-or">or use your email</p>
+        <label for="sign-in-email">Email</label>
         <input id="sign-in-email" name="email" type="email" autocomplete="email" required>
-        <button class="btn" type="submit">Email me a link</button></form>
+        <label for="sign-in-password">Password</label>
+        <input id="sign-in-password" name="password" type="password" autocomplete="current-password">
+        <div class="actions"><button class="btn primary" type="submit" data-mode="sign-in">Sign in</button>
+          <button class="btn" type="submit" data-mode="sign-up">Create account</button></div>
+        <p class="auth-links"><button type="button" class="link-button" id="forgot-password">Forgot password?</button> ·
+          <button type="button" class="link-button" id="magic-link">Email me a sign-in link instead</button></p>
+      </form>
       <p class="feedback" role="status" id="sign-in-status"></p>
       ${sheet ? '<form method="dialog"><button class="btn later">Maybe later</button></form>' : ''}`);
     if (sheet) {
@@ -198,18 +233,109 @@
       const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here() } });
       if (error) status.textContent = 'Google sign-in is not available right now. Try email instead.';
     };
-    dialog.querySelector('#email-sign-in').onsubmit = async event => {
+    const form = dialog.querySelector('#email-sign-in');
+    const say = text => { status.textContent = text; };
+    const busy = on => form.querySelectorAll('button').forEach(button => { button.disabled = on; });
+    const fields = () => ({ email: form.email.value.trim(), password: form.password.value });
+    const emailOk = email => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+    const tooMany = error => error?.status === 429 ? 'Too many tries. Wait a few minutes and try again.' : null;
+
+    form.onsubmit = async event => {
       event.preventDefault();
-      const submit = event.currentTarget.querySelector('button');
-      submit.disabled = true;
-      status.textContent = 'Sending…';
-      const email = new FormData(event.currentTarget).get('email');
-      const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: here() } });
-      status.textContent = error
-        ? (error.status === 429 ? 'Too many emails sent. Wait a few minutes and try again.' : 'That didn’t work. Check the address and try again.')
-        : 'Check your inbox for a sign-in link. Open it in this browser.';
-      submit.disabled = false;
+      const mode = event.submitter?.dataset.mode ?? 'sign-in';
+      const { email, password } = fields();
+      if (!emailOk(email)) { say('Enter your email address.'); form.email.focus(); return; }
+      if (mode === 'sign-up' && !passwordOk(password)) { say(passwordRule); form.password.focus(); return; }
+      if (!password) { say('Enter your password, or use “Email me a sign-in link instead”.'); form.password.focus(); return; }
+      busy(true);
+      say(mode === 'sign-up' ? 'Creating your account…' : 'Signing in…');
+      if (mode === 'sign-in') {
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        if (!error) { dialog.close(); return; }
+        say(tooMany(error) ?? (error.code === 'email_not_confirmed'
+          ? 'Confirm your email first: open the link we sent you.'
+          : 'Wrong email or password. If you signed up with Google or an email link, use those, or set a password with “Forgot password?”.'));
+      } else {
+        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: here(), data: { has_password: true } } });
+        if (error) say(tooMany(error) ?? (error.code === 'weak_password' ? passwordRule : 'That didn’t work. Check the address and try again.'));
+        else if (data.session) { dialog.close(); return; }
+        else if (data.user && !data.user.identities?.length) say('There’s already an account with this email. Sign in, or use “Forgot password?”.');
+        else say('Check your inbox and open the link to confirm your email. Then you’re in.');
+      }
+      busy(false);
     };
+    form.querySelector('#forgot-password').onclick = async () => {
+      const { email } = fields();
+      if (!emailOk(email)) { say('Enter your email above, then press “Forgot password?” again.'); form.email.focus(); return; }
+      busy(true);
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: new URL('profile.html', location.href).href });
+      say(tooMany(error) ?? 'If there’s an account for that email, we’ve sent a link to choose a new password.');
+      busy(false);
+    };
+    form.querySelector('#magic-link').onclick = async () => {
+      const { email } = fields();
+      if (!emailOk(email)) { say('Enter your email above first.'); form.email.focus(); return; }
+      busy(true);
+      say('Sending…');
+      const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: here() } });
+      say(tooMany(error) ?? (error ? 'That didn’t work. Check the address and try again.' : 'Check your inbox for a sign-in link. Open it in this browser.'));
+      busy(false);
+    };
+  }
+
+  // Passwords: at least 8 characters with letters and digits (matches the Supabase auth setting).
+  const passwordRule = 'Use at least 8 characters, with letters and numbers.';
+  const passwordOk = value => value.length >= 8 && /[a-z]/i.test(value) && /\d/.test(value);
+
+  // Email-link accounts must create a password. Google accounts don't need one.
+  // Supabase doesn't say whether an account has a password, so we record has_password ourselves.
+  function needsPassword() {
+    const providers = user?.app_metadata?.providers ?? [user?.app_metadata?.provider];
+    return Boolean(user) && providers.includes('email') && !providers.includes('google') && !user.user_metadata?.has_password;
+  }
+  const savePassword = password => client.auth.updateUser({ password, data: { has_password: true } });
+
+  // mode: 'change' (profile page), 'recovery' (Forgot password link) or 'required' (email-link account).
+  function passwordPanel(mode) {
+    if (dialog.open) dialog.close();
+    const title = { change: 'Set or change your password', recovery: 'Choose a new password', required: 'Create a password' }[mode];
+    openDialog(`<p class="eyebrow">Your account</p><h3>${title}</h3>
+      ${mode === 'required' ? '<p class="muted">You signed in with an email link. Create a password so you can sign in with your email and password next time.</p>' : ''}
+      <form id="password-form" class="profile-form" novalidate>
+        <label for="new-password">New password</label>
+        <input id="new-password" name="password" type="password" autocomplete="new-password" autofocus>
+        <label for="confirm-password">Type it again</label>
+        <input id="confirm-password" name="confirm" type="password" autocomplete="new-password">
+        <p class="muted">${passwordRule}</p>
+        <button class="btn primary" type="submit">Save password</button>
+        <p class="feedback" role="status" id="password-status"></p>
+      </form>`);
+    const form = dialog.querySelector('#password-form');
+    const status = form.querySelector('#password-status');
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const password = form.password.value;
+      if (!passwordOk(password)) { status.textContent = passwordRule; return; }
+      if (password !== form.confirm.value) { status.textContent = 'The two passwords don’t match.'; return; }
+      form.querySelector('[type=submit]').disabled = true;
+      const { data, error } = await savePassword(password);
+      form.querySelector('[type=submit]').disabled = false;
+      if (error) {
+        status.textContent = error.code === 'same_password' ? 'That’s your current password. Choose a new one.'
+          : error.code === 'weak_password' ? passwordRule : 'Couldn’t save. Try again.';
+        return;
+      }
+      if (data?.user) user = data.user;
+      status.textContent = 'Password saved. You can now sign in with your email and password.';
+      required = false;
+      setTimeout(() => dialog.close(), 1200);
+    };
+    // A required password can't be dismissed.
+    let required = mode === 'required';
+    if (required) {
+      dialog.querySelector('.close')?.remove();
+      dialog.addEventListener('cancel', event => { if (required) event.preventDefault(); });
+    }
   }
 
   function renderAccountButton() {
@@ -242,6 +368,7 @@
     get profile() { return profile; },
     get settled() { return settled; },
     editProfile: () => profilePanel(false),
+    changePassword: () => passwordPanel('change'),
     signIn: () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.'),
     signOut,
     // Deletes the account and everything in it (delete-account Edge Function).
@@ -471,6 +598,7 @@
     renderAccountButton();
     client.auth.onAuthStateChange((event, session) => {
       user = session?.user ?? null;
+      if (event === 'PASSWORD_RECOVERY') setTimeout(() => passwordPanel('recovery'), 0);
       if (!user) profile = null;
       renderAccountButton();
       // Supabase advises against awaiting other calls inside this callback.

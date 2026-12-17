@@ -163,6 +163,12 @@
       history.append(empty);
     }
 
+    // Password
+    const passwordButton = el('button', 'btn', 'Set or change password');
+    passwordButton.type = 'button';
+    passwordButton.onclick = () => account.changePassword();
+    const passwordSection = panel('Password', el('p', 'muted', 'Sign in with your email and password, Google, or an email link.'), passwordButton);
+
     // Delete account
     const danger = panel('Delete account', el('p', 'muted', 'This permanently deletes your profile, XP, progress, trophies and saved prompts. It can’t be undone.'));
     danger.classList.add('danger-zone');
@@ -190,7 +196,7 @@
     root.replaceChildren(hero, tiles,
       panel('Your tracks', roles), panel('Courses', courses),
       panel(`Trophies · ${earned.length} of ${trophies.data?.length ?? 0}`, grid),
-      panel('Recent XP', recent), panel('AI feedback history', history), danger);
+      panel('Recent XP', recent), panel('AI feedback history', history), passwordSection, danger);
   }
 
   if (page === 'profile') {

@@ -389,6 +389,7 @@ function showLesson(index) {
       if (review) return;
       completeLesson(roleKey,index);
       renderLearn();
+      window.dgitAccount?.lessonCompleted?.();
       if (state.xp===20 && !window.dgitAccount?.offerSave()) openDialog('<p class="eyebrow">First lesson complete</p><h3>You earned 20 XP!</h3><p>Your XP and streak are saved in this browser. You can continue with the next chapter whenever you’re ready.</p><form method="dialog"><button class="btn primary">Keep learning</button></form>');
     };
   };

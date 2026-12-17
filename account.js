@@ -161,6 +161,7 @@
     await loadProfile();
     renderAccountButton();
     if (!profile.onboarded_at) profilePanel(true);
+    pageFeatures();
   }
 
   async function signOut() {
@@ -215,12 +216,198 @@
 
   // Called by app.js after Lesson 1. Returns true if it showed the sign-up panel.
   window.dgitAccount = {
+    // Called by app.js after any lesson is finished.
+    lessonCompleted() {
+      if (!client) return;
+      sendFunnelEvents().catch(error => console.error('DGIT analytics failed', error));
+    },
+
     offerSave() {
       if (!client || user) return false;
       signInPanel('Save your +20 XP & streak', 'You finished your first lesson. Sign up so your progress is never lost.');
       return true;
+    },
+
+    // AI grading (grade-prompt). Resolves to the server's result, or { error: { code, message } }.
+    async gradePrompt(lessonId, prompt) {
+      if (!client || !user) return { error: { code: 'not_authenticated', message: 'Sign in to get your prompt graded.' } };
+      const now = new Date();
+      const localDay = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+      const { data, error } = await client.functions.invoke('grade-prompt', { body: { lesson_id: lessonId, prompt, local_day: localDay } });
+      const result = error ? await error.context?.json?.().catch(() => null) : data;
+      if (!result) return { error: { code: 'server_error', message: 'Something went wrong. Try again.' } };
+      if (result.stats) {
+        Object.assign(state, {
+          xp: result.stats.xp,
+          hearts: result.stats.hearts,
+          streak: result.stats.streak,
+          lastDay: toDayKey(result.stats.last_active_day) ?? state.lastDay
+        });
+        if (result.lesson_completed) mergeCompletions([lessonId]);
+        save();
+      }
+      return result;
     }
   };
+
+  // Funnel analytics (#36). Worked out from saved progress, so an event is still sent when the
+  // page changes straight after it (the start page jumps to Learn). Guests only: sign-up is
+  // recorded by the database. Sends no personal details.
+  async function sendFunnelEvents() {
+    if (user) return;
+    const lessonDone = [...Object.values(state.completed ?? {}), ...Object.values(state.courseModuleProgress ?? {})].some(list => list.length);
+    const due = [state.started && 'role_picked', lessonDone && 'lesson1_completed']
+      .filter(name => name && !(state.sentEvents ?? []).includes(name));
+    if (!due.length) return;
+    const guestId = await ensureGuestId();
+    for (const name of due) {
+      const { error } = await client.rpc('log_event', { p_name: name, p_guest_id: guestId, p_props: { role: state.role } });
+      if (error) return;
+      state.sentEvents = [...(state.sentEvents ?? []), name];
+      save();
+    }
+  }
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  // Practice page: starter prompts from the Vault (#29).
+  async function addStarterPrompts() {
+    const vaultPanel = document.querySelector('#vault')?.closest('section');
+    if (!vaultPanel || document.querySelector('#starter-prompts')) return;
+    const { data, error } = await client.from('vault_prompts')
+      .select('title, body').is('user_id', null).eq('track_id', roleKey).order('title');
+    if (error || !data.length) return;
+    const section = el('section', 'panel');
+    section.id = 'starter-prompts';
+    section.append(el('h2', '', 'Starter prompts'),
+      el('p', 'muted', `Ready-made ${role.name} prompts. Replace the [brackets] with your own details.`));
+    for (const item of data) {
+      const card = el('article', 'card');
+      const use = el('button', 'btn', 'Use this prompt');
+      use.type = 'button';
+      use.onclick = () => { const box = document.querySelector('#prompt'); box.value = item.body; box.focus(); };
+      card.append(el('h3', '', item.title), el('p', '', item.body), use);
+      section.append(card);
+    }
+    vaultPanel.before(section);
+  }
+
+  // Practice page: save to the account's Vault too when signed in (#29).
+  function syncVaultSaves() {
+    const saveButton = document.querySelector('#save-prompt');
+    if (!saveButton || saveButton.dataset.synced) return;
+    saveButton.dataset.synced = 'yes';
+    saveButton.addEventListener('click', async () => {
+      const body = document.querySelector('#prompt').value.trim();
+      if (!user || !body || state.vault[0] !== body) return;
+      const existing = await client.from('vault_prompts').select('id').eq('user_id', user.id).eq('body', body).limit(1);
+      if (existing.error || existing.data.length) return;
+      const { error } = await client.from('vault_prompts').insert({ user_id: user.id, track_id: roleKey, body });
+      if (error) document.querySelector('#vault-status').textContent = 'Saved in this browser, but not to your account. Your vault may be full (500 prompts).';
+    });
+  }
+
+  // Practice page: AI feedback on the prompt (#21, hearts and limits #23).
+  function addGradeButton() {
+    const actions = document.querySelector('#save-prompt')?.parentElement;
+    if (!actions || document.querySelector('#grade-prompt')) return;
+    const gradeButton = el('button', 'btn', 'Get AI feedback');
+    gradeButton.id = 'grade-prompt';
+    gradeButton.type = 'button';
+    const result = el('div', 'grade-result');
+    result.setAttribute('role', 'status');
+    actions.after(result);
+    actions.prepend(gradeButton);
+    gradeButton.onclick = async () => {
+      const box = document.querySelector('#prompt');
+      const text = box.value.trim();
+      if (!user) { signInPanel('Sign in for AI feedback', 'AI feedback is for signed-in learners. Your progress comes with you.'); return; }
+      if (!text) { result.replaceChildren(el('p', 'feedback', 'Write a prompt first.')); box.focus(); return; }
+      const done = state.completed[roleKey] ?? [];
+      const index = chapterOrder().find(i => !done.includes(i)) ?? chapterOrder()[0];
+      const lessonId = `${roleKey}-${index + 1}`;
+      gradeButton.disabled = true;
+      result.replaceChildren(el('p', 'muted', 'Grading your prompt…'));
+      const reply = await window.dgitAccount.gradePrompt(lessonId, text);
+      gradeButton.disabled = false;
+      if (reply.error) {
+        const hearts = reply.stats ? ` Hearts: ${reply.stats.hearts} of 5.` : '';
+        result.replaceChildren(el('p', 'feedback', (reply.error.message ?? 'Something went wrong. Try again.') + hearts));
+        return;
+      }
+      const heading = el('h3', '', `${reply.score} / 100 · ${reply.passed ? 'Passed' : 'Not yet'}`);
+      const summary = el('p', 'muted', reply.passed
+        ? (reply.xp_awarded ? `+${reply.xp_awarded} XP. ${role.modules[index]} complete.` : 'Nice work.')
+        : `You lost a heart. Hearts: ${reply.stats.hearts} of 5.`);
+      const list = (title, items) => {
+        if (!items?.length) return [];
+        const ul = el('ul');
+        items.forEach(item => ul.append(el('li', '', item)));
+        return [el('strong', '', title), ul];
+      };
+      result.replaceChildren(heading, summary,
+        ...list('What works', reply.feedback?.strengths), ...list('To improve', reply.feedback?.improvements));
+    };
+  }
+
+  // Learn page: trophies (#34) and the weekly leaderboard (#31), below the playbook.
+  async function addLearnExtras() {
+    if (page !== 'learn') return;
+    let extras = document.querySelector('#learn-extras');
+    if (!extras) {
+      extras = el('div', 'wrap page narrow');
+      extras.id = 'learn-extras';
+      main.after(extras);
+    }
+    const [board, trophies] = await Promise.all([
+      client.rpc('get_leaderboard', { p_limit: 10 }),
+      user ? client.rpc('my_trophies') : Promise.resolve({ data: null })
+    ]);
+    extras.replaceChildren();
+    if (trophies.data?.length) {
+      const section = el('section', 'panel');
+      const earned = trophies.data.filter(t => t.earned_at).length;
+      section.append(el('h2', '', 'Trophies'), el('p', 'muted', `${earned} of ${trophies.data.length} earned`));
+      const grid = el('div', 'trophies');
+      for (const t of trophies.data) {
+        const item = el('div', `trophy ${t.earned_at ? 'earned' : 'locked'}`);
+        item.append(el('span', 'trophy-icon', t.icon), el('strong', '', t.name), el('span', 'muted', t.description));
+        item.title = t.earned_at ? `Earned ${new Date(t.earned_at).toLocaleDateString()}` : 'Not earned yet';
+        grid.append(item);
+      }
+      section.append(grid);
+      extras.append(section);
+    }
+    if (!board.error) {
+      const section = el('section', 'panel');
+      section.append(el('h2', '', 'This week’s leaderboard'));
+      if (!board.data.length) section.append(el('p', 'muted', 'No XP earned this week yet. Be the first.'));
+      else {
+        const list = el('ol', 'leaderboard');
+        for (const row of board.data) {
+          const item = el('li', row.is_me ? 'me' : '');
+          item.append(el('span', 'rank', `#${row.rank}`),
+            el('span', 'who', `${avatars[row.avatar] ?? '🙂'} ${row.display_name}${row.is_me ? ' (you)' : ''}`),
+            el('span', 'xp', `${row.xp} XP`));
+          list.append(item);
+        }
+        section.append(list);
+      }
+      if (!user) section.append(el('p', 'muted', 'Sign in to join the leaderboard and collect trophies.'));
+      extras.append(section);
+    }
+  }
+
+  function pageFeatures() {
+    if (page === 'practice') { addStarterPrompts(); syncVaultSaves(); addGradeButton(); }
+    addLearnExtras().catch(error => console.error('DGIT learn extras failed', error));
+    sendFunnelEvents().catch(error => console.error('DGIT analytics failed', error));
+  }
 
   if (client) {
     renderAccountButton();
@@ -234,7 +421,10 @@
           .catch(error => console.error('DGIT sign-in sync failed', error))
           .finally(() => { syncing = null; });
       }, 0);
-      else if (event === 'INITIAL_SESSION') ensureGuestId().catch(error => console.error('DGIT guest id failed', error));
+      else if (event === 'INITIAL_SESSION') {
+        ensureGuestId().catch(error => console.error('DGIT guest id failed', error));
+        pageFeatures();
+      }
     });
   }
 }

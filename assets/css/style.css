@@ -1464,3 +1464,33 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
   .has-certificate-intro body { overflow-x: clip; overflow-y: visible; }
 }
 .has-certificate-intro:not(.certificate-layout-ready) :is(#header, #main, #footer, .certificate-petal-field) { visibility: hidden; }
+
+/* Certificate loader scales the complete logo as a single shape. */
+.certificate-intro-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(62vw, 430px);
+  aspect-ratio: 80 / 13;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.certificate-intro-logo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  mask: var(--wordmark-mask) center / 100% 100% no-repeat;
+}
+.certificate-intro-logo::after {
+  content: "";
+  position: absolute;
+  left: 101.5%;
+  bottom: 0;
+  width: 3.1%;
+  aspect-ratio: 1;
+  background: var(--ink);
+  animation: wordmark-blink 1.15s step-end infinite;
+}
+.certificate-intro-static .certificate-intro-logo { display: none; }

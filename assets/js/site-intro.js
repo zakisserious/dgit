@@ -63,7 +63,7 @@
       element.className = 'intro-phrase-letter';
       element.textContent = letter;
       if (letter === ' ') element.classList.add('intro-phrase-space');
-      if (letter !== ' ' && (index === 0 || phraseText[index - 1] === ' ')) {
+      if (!certificate && letter !== ' ' && (index === 0 || phraseText[index - 1] === ' ')) {
         element.classList.add('intro-phrase-initial');
       }
       phrase.append(element);
@@ -87,10 +87,12 @@
       period.classList.add('typed');
       caret.style.visibility = 'hidden';
     }, gatherStart - 90));
-    animations.push(period.animate([
-      {transform: 'translate3d(0, 0, 0) scale(1)'},
-      {transform: `translate3d(${dotX - periodRect.left - periodRect.width / 2}px, ${dotY - periodRect.top - periodRect.height / 2}px, 0) scale(${dotScale})`}
-    ], {delay: gatherStart, duration: gatherDuration, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'}));
+    if (!certificate) {
+      animations.push(period.animate([
+        {transform: 'translate3d(0, 0, 0) scale(1)'},
+        {transform: `translate3d(${dotX - periodRect.left - periodRect.width / 2}px, ${dotY - periodRect.top - periodRect.height / 2}px, 0) scale(${dotScale})`}
+      ], {delay: gatherStart, duration: gatherDuration, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'}));
+    }
     let initials = 0;
     letters.forEach((letter, index) => {
       const rect = letter.getBoundingClientRect();
@@ -119,10 +121,20 @@
       }
     });
 
-    timers.push(setTimeout(() => phrase.classList.add('gathering'), gatherStart));
     if (certificate) {
-      // Hold the completed wordmark in the centre until the certificate is ready to paint.
-      const formed = new Promise(resolve => timers.push(setTimeout(resolve, dockStart + handoffDuration)));
+      // Crossfade the typed phrase into one proportionally scaled wordmark.
+      const logo = document.createElement('div');
+      logo.className = 'certificate-intro-logo';
+      intro.append(logo);
+      const transition = 750;
+      animations.push(phrase.animate([{opacity: 1}, {opacity: 0}], {
+        delay: gatherStart, duration: transition * 0.6, fill: 'forwards', easing: 'ease-in-out'
+      }));
+      animations.push(logo.animate([
+        {opacity: 0, transform: 'translate(-50%, -50%) scale(.88)'},
+        {opacity: 1, transform: 'translate(-50%, -50%) scale(1)'}
+      ], {delay: gatherStart + 150, duration: transition, fill: 'both', easing: 'cubic-bezier(.22,.61,.36,1)'}));
+      const formed = new Promise(resolve => timers.push(setTimeout(resolve, gatherStart + 150 + transition + handoffDuration)));
       window.addEventListener('pagehide', finish, {once: true, signal});
       motion.addEventListener('change', () => {
         if (motion.matches) return;
@@ -139,6 +151,7 @@
       return;
     }
 
+    timers.push(setTimeout(() => phrase.classList.add('gathering'), gatherStart));
     for (const event of ['pointerdown', 'keydown', 'scroll', 'resize', 'pagehide']) {
       window.addEventListener(event, finish, {once: true, passive: true, signal});
     }

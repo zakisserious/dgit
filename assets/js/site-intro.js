@@ -35,7 +35,8 @@
       return;
     }
     if (certificate) {
-      ready.then(() => {
+      const minimumDisplay = new Promise(resolve => timers.push(setTimeout(resolve, 4000)));
+      Promise.all([ready, minimumDisplay]).then(() => {
         if (signal.aborted) return;
         if (!motion.matches || !intro.animate || document.hidden) { finish(); return; }
         const fade = intro.animate([{opacity: 1}, {opacity: 0}], {

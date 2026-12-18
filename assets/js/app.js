@@ -245,7 +245,22 @@ const header = document.querySelector('header');
 const footer = document.querySelector('footer');
 const themeButton = `<button class="btn" id="theme" type="button" aria-label="Dark mode" aria-pressed="${state.dark === true}">◐</button>`;
 const publicHeader = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions">${themeButton}${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
-const footerContent = `<div class="wrap foot">${brand}<div class="footer-notes"><p>Practical AI skills for the work you do.</p><a class="icon-credit" href="https://streamlinehq.com">Icons by Streamline</a></div><a href="tracks.html">Explore tracks ↗</a></div>`;
+const footerColumns = [
+  ['Learn', [['tracks.html', 'Tracks'], ['learn.html', 'Your learning path'], ['practice.html', 'Practice lab'], ['tracks.html#curriculum', 'Courses']]],
+  ['Progress', [['progression.html', 'Course progression'], ['leaderboard.html', 'Leaderboard'], ['profile.html', 'Your profile']]],
+  ['Start', [['start.html', 'Pick your track'], ['profile.html', 'Sign in or sign up']]]
+];
+const footerContent = `<div class="wrap site-footer">
+    <div class="footer-about">
+      <p>DGIT teaches the AI skills you’ll actually use at work. Short lessons, real prompts, and feedback that tells you why.</p>
+      <p class="footer-legal">© ${new Date().getFullYear()} DGIT · Don’t Get It Twisted · <a class="icon-credit" href="https://streamlinehq.com">Icons by Streamline</a></p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">${footerColumns.map(([title, links]) => `<div>
+      <h2>${title}</h2>
+      <ul>${links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul>
+    </div>`).join('')}</nav>
+  </div>
+  <div class="footer-giant" aria-hidden="true"><div class="wrap"><div class="footer-wordmark dgit-wordmark"><span>DGIT</span></div></div></div>`;
 const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 document.body.classList.toggle('dark',state.dark === true);

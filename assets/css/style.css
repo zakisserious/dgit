@@ -1466,3 +1466,22 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
 .has-certificate-intro.certificate-logo-docking #header .brand-wordmark { opacity: 0; }
 
 .account-button:disabled { opacity: 1; }
+
+
+/* Footer: dark band, about + link columns, giant cropped wordmark */
+footer:has(.site-footer){background:#0d0f1a;color:#e8eaf3;padding:clamp(48px,7vw,88px) 0 0;margin-top:clamp(48px,8vw,96px);border-top:0}
+.site-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px clamp(32px,6vw,96px);align-items:start}
+.footer-about{max-width:400px}.footer-about p{margin:0;color:#b9bdd0;line-height:1.6;font-size:.95rem}
+.footer-about .footer-legal{margin-top:28px;font-size:.8rem;color:#8a8fa6;letter-spacing:.02em}
+.footer-about .icon-credit{color:inherit;font-size:inherit}
+.footer-links{display:grid;grid-template-columns:repeat(3,auto);gap:32px clamp(40px,6vw,96px)}
+.footer-links h2{margin:0 0 18px;font-family:var(--heading-font);font-size:.72rem;font-weight:400;line-height:1;letter-spacing:.16em;text-transform:uppercase;color:#7f849c}
+.footer-links ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.footer-links a{color:#e8eaf3;font-size:.92rem;transition:color .15s}.footer-links a:hover,.footer-links a:focus-visible{color:#aca9ee}
+.footer-giant{overflow:hidden;margin-top:clamp(56px,9vw,120px);line-height:0}
+.footer-wordmark{position:relative;width:100%;color:#aca9ee;font:800 clamp(4rem,24vw,22rem)/.8 var(--heading-font);letter-spacing:.04em;transform:translateY(18%)}
+@media (forced-colors: none){
+  .has-dgit-wordmark .footer-wordmark{aspect-ratio:80/13}
+  .has-dgit-wordmark .footer-wordmark::after{background:linear-gradient(100deg,#aca9ee,var(--project-accent,#7c83ff) 55%,#aca9ee)}
+}
+@media(max-width:760px){.site-footer{grid-template-columns:1fr}.footer-links{grid-template-columns:repeat(2,minmax(0,1fr))}}

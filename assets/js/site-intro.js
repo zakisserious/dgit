@@ -35,7 +35,7 @@
       return;
     }
     if (certificate) {
-      const minimumDisplay = new Promise(resolve => timers.push(setTimeout(resolve, 4000)));
+      const minimumDisplay = new Promise(resolve => timers.push(setTimeout(resolve, 3000)));
       Promise.all([ready, minimumDisplay]).then(() => {
         if (signal.aborted) return;
         if (!motion.matches || !intro.animate || document.hidden) { finish(); return; }

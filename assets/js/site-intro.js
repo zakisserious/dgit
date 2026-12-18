@@ -35,8 +35,7 @@
       return;
     }
     if (certificate) {
-      const minimumDisplay = new Promise(resolve => timers.push(setTimeout(resolve, 3000)));
-      Promise.all([ready, minimumDisplay]).then(() => {
+      ready.then(() => {
         if (signal.aborted) return;
         if (!motion.matches || !intro.animate || document.hidden) { finish(); return; }
         const logo = intro.querySelector('.certificate-intro-logo');

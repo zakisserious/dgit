@@ -247,7 +247,8 @@ const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''
 const pixelIcon = file => `<img class="pixel-icon ${file.endsWith('.svg') ? 'pixel-mono' : 'pixel-color'}" src="assets/img/icons/${file}" alt="" width="32" height="32" decoding="async">`;
 const courseArtwork = ['ai-brain.png', 'typewriter.png', 'calculator.png', 'notes.svg', 'microchip.png',
   'cogs.png', 'robot.png', 'message.png', 'ruler.png', 'lock.svg'];
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"><span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
+const dgitMark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1256.67 520" shape-rendering="crispEdges" class="brand-logo" aria-hidden="true" focusable="false"><g transform="translate(0 0) scale(43.3333)"><path fill="currentColor" d="M0 6h2v1h-2zM12 6h4v1h-4zM26 6h2v1h-2zM0 7h2v1h-2zM11 7h6v1h-6zM26 7h2v1h-2zM0 8h3v1h-3zM10 8h3v1h-3zM15 8h3v1h-3zM25 8h3v1h-3zM1 9h4v1h-4zM8 9h4v1h-4zM16 9h4v1h-4zM23 9h4v1h-4zM2 10h9v1h-9zM17 10h9v1h-9zM4 11h5v1h-5zM19 11h5v1h-5z"/><path fill="var(--dgit-slip, currentColor)" d="M5 0h5v1h-5zM20 0h5v1h-5zM3 1h9v1h-9zM18 1h9v1h-9zM2 2h4v1h-4zM9 2h4v1h-4zM17 2h4v1h-4zM24 2h4v1h-4zM1 3h3v1h-3zM11 3h3v1h-3zM16 3h3v1h-3zM26 3h3v1h-3zM1 4h2v1h-2zM12 4h6v1h-6zM27 4h2v1h-2zM1 5h2v1h-2zM13 5h4v1h-4zM27 5h2v1h-2z"/></g></svg>';
+const brand = '<a class="brand" href="index.html">' + dgitMark + '<span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
 const dockTabs = [
   { page: 'index', label: 'Home', icon: 'home.svg' },
   { page: 'tracks', label: 'Tracks', icon: 'tracks.svg' },
@@ -748,7 +749,7 @@ if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
   top.className = 'wrap home-header';
-  top.innerHTML = `<a class="brand home-brand" href="index.html" aria-label="DGIT home"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"><span class="home-wordmark-destination dgit-wordmark" aria-hidden="true"><span>DGIT<span class="wordmark-dot">.</span></span></span></a>
+  top.innerHTML = `<a class="brand home-brand" href="index.html" aria-label="DGIT home">${dgitMark}<span class="home-wordmark-destination dgit-wordmark" aria-hidden="true"><span>DGIT<span class="wordmark-dot">.</span></span></span></a>
     <div class="home-docked-wordmark dgit-wordmark" aria-hidden="true" hidden><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></div>
     ${navLinks}
     <div class="actions home-controls"></div>`;
@@ -789,7 +790,7 @@ if (page === 'index') {
       <div class="keep-art">
         <img class="keep-tree" src="assets/img/progression-tree.png" alt="" width="937" height="1678">
         <div class="cert-preview" aria-label="Certificate preview">
-          <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037">${pixelIcon('certificate.png')}</div>
+          <div class="certificate-emblems">${dgitMark}${pixelIcon('certificate.png')}</div>
           <h3>Certificate of completion</h3>
           <p><strong>${certificateCourse.title}</strong></p>
           <p>All ${certificateCourse.modules.length} understanding checks passed</p>

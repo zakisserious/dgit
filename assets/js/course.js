@@ -81,7 +81,7 @@ function renderCourseCertificate() {
       <img class="certificate-blossom certificate-blossom-top" src="assets/img/certificate-blossom.png" alt="" aria-hidden="true">
       <img class="certificate-blossom certificate-blossom-bottom" src="assets/img/certificate-blossom.png" alt="" aria-hidden="true">
       <article class="course-certificate" aria-labelledby="certificate-heading">
-      <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037">${pixelIcon('certificate.png')}</div>
+      <div class="certificate-emblems">${dgitMark}${pixelIcon('certificate.png')}</div>
       <p class="eyebrow">DGIT</p>
       <h1 id="certificate-heading">Certificate of completion</h1>
       <h2>${course.title}</h2>

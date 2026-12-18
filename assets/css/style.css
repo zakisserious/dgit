@@ -398,7 +398,9 @@ header {
   padding-block: 10px;
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; flex: none; font: 400 1.5rem/1 var(--heading-font); }
-.brand-logo { display: block; width: 44px; height: auto; aspect-ratio: 1517 / 1037; object-fit: contain; }
+.brand-logo { display: block; height: 26px; width: auto; aspect-ratio: 1256.67 / 520; color: #0F172A; --dgit-slip: #2F5BFF; flex: none; }
+.dark .brand-logo { color: #F4F3EF; --dgit-slip: #9DB2FF; }
+.certificate-emblems .brand-logo { height: 44px; }
 .navlinks { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .navlinks a { padding: 8px 12px; font-weight: 650; color: var(--muted-strong); }
 .navlinks a:hover { background: var(--selected); color: var(--on-selected); }
@@ -707,7 +709,7 @@ dialog.lesson-sheet > * + * { margin-top: 0; }
 .cert-preview { margin: 4px; padding: 24px 20px; background: var(--white); color: var(--ink); text-align: center; box-shadow: var(--pixel), var(--lift); --edge: var(--ink); }
 .dark .cert-preview { --edge: var(--slate-200); }
 .cert-preview > * + * { margin-top: 10px; }
-.cert-preview .certificate-emblems img:first-child { width: 58px; height: auto; }
+.cert-preview .certificate-emblems .brand-logo { height: 36px; }
 .cert-preview .certificate-emblems .pixel-icon { width: 40px; height: 40px; }
 .cert-preview h3 { font: 800 1.2rem/1.2 var(--site-font); }
 .cert-preview p { color: var(--slate-700); font-size: .9rem; }

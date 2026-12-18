@@ -25,7 +25,7 @@
       timers.forEach(timer => clearTimeout(timer));
       animations.forEach(animation => animation.cancel());
       destination?.classList.remove('intro-landed');
-      root.classList.remove('has-site-intro', 'has-certificate-intro', 'certificate-layout-ready');
+      root.classList.remove('has-site-intro', 'has-certificate-intro', 'certificate-layout-ready', 'certificate-logo-docking');
       intro?.remove();
     }
 
@@ -39,11 +39,31 @@
       Promise.all([ready, minimumDisplay]).then(() => {
         if (signal.aborted) return;
         if (!motion.matches || !intro.animate || document.hidden) { finish(); return; }
-        const fade = intro.animate([{opacity: 1}, {opacity: 0}], {
-          duration: 300, fill: 'both', easing: 'ease-out'
-        });
-        animations.push(fade);
-        fade.finished.then(finish, finish);
+        const logo = intro.querySelector('.certificate-intro-logo');
+        const headerLogo = document.querySelector('#header .brand-wordmark');
+        const backdrop = intro.querySelector('.site-intro-backdrop');
+        if (!logo || !headerLogo || !backdrop || !root.classList.contains('has-dgit-wordmark')) {
+          const fade = intro.animate([{opacity: 1}, {opacity: 0}], {duration: 300, fill: 'both'});
+          animations.push(fade);
+          fade.finished.then(finish, finish);
+          return;
+        }
+        const from = logo.getBoundingClientRect();
+        const to = headerLogo.getBoundingClientRect();
+        if (!from.width || !to.width) { finish(); return; }
+        const offsetX = to.left + to.width / 2 - from.left - from.width / 2;
+        const offsetY = to.top + to.height / 2 - from.top - from.height / 2;
+        const scale = to.width / from.width;
+        const timing = {duration: 1050, fill: 'both', easing: 'cubic-bezier(.3,.68,.15,1)'};
+        root.classList.add('certificate-logo-docking');
+        const movement = logo.animate([
+          {transform: 'translate(-50%, -50%) scale(1)'},
+          {transform: `translate(-50%, -50%) translate(${offsetX}px, ${offsetY}px) scale(${scale})`}
+        ], timing);
+        const fade = backdrop.animate([{opacity: 1}, {opacity: 0}], timing);
+        animations.push(movement, fade);
+        window.addEventListener('resize', finish, {once: true, signal});
+        movement.finished.then(finish, finish);
       }, finish);
       return;
     }

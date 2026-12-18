@@ -227,7 +227,7 @@ const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''
 const pixelIcon = file => `<img class="pixel-icon ${file.endsWith('.svg') ? 'pixel-mono' : 'pixel-color'}" src="assets/img/icons/${file}" alt="" width="32" height="32" decoding="async">`;
 const courseArtwork = ['ai-brain.png', 'typewriter.png', 'calculator.png', 'notes.svg', 'microchip.png',
   'cogs.png', 'robot.png', 'message.png', 'ruler.png', 'lock.svg'];
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT</span></span></a>';
+const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
 const dockTabs = [
   { page: 'index', label: 'Home', icon: 'home.svg' },
   { page: 'tracks', label: 'Tracks', icon: 'tracks.svg' },

@@ -884,9 +884,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--heading-font); }
 }
 .home-wordmark-destination {
   position:absolute;
-  left:50%;
+  left:calc(clamp(46px,5vw,68px) + 12px);
   top:50%;
-  transform:translate(-50%,-50%);
+  transform:translateY(-50%);
   width:clamp(88px,11vw,124px);
   aspect-ratio:80 / 13;
   pointer-events:none;
@@ -908,7 +908,7 @@ body[data-page="index"] :is(#how,#tech-tracks){scroll-margin-top:85px}
     aspect-ratio: 80 / 13;
     margin-right:calc(var(--home-gutter) + 5vw);
   }
-  .has-dgit-wordmark :is(.home-wordmark,.home-docked-wordmark)::before {
+  .has-dgit-wordmark :is(.home-wordmark,.home-docked-wordmark,.brand-wordmark)::before {
     content:"";
     position:absolute;
     left:101.5%;
@@ -921,7 +921,8 @@ body[data-page="index"] :is(#how,#tech-tracks){scroll-margin-top:85px}
   .has-dgit-wordmark .brand-wordmark {
     position: relative;
     width: 4.75rem;
-    height: 0.875rem;
+    aspect-ratio: 80 / 13;
+    margin-right: 0.25rem;
   }
   .has-dgit-wordmark .dgit-wordmark > span {
     position: absolute;
@@ -940,7 +941,7 @@ body[data-page="index"] :is(#how,#tech-tracks){scroll-margin-top:85px}
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wordmark-dot, .has-dgit-wordmark :is(.home-wordmark,.home-docked-wordmark)::before {
+  .wordmark-dot, .has-dgit-wordmark :is(.home-wordmark,.home-docked-wordmark,.brand-wordmark)::before {
     animation:none;
   }
 }
@@ -1459,3 +1460,7 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
 @media (prefers-reduced-motion: reduce) {
   .certificate-intro-logo::after { animation: none; }
 }
+
+/* The certificate wordmark glides into the shared header after loading. */
+.has-certificate-intro.certificate-logo-docking .site-intro { background: transparent; }
+.has-certificate-intro.certificate-logo-docking #header .brand-wordmark { opacity: 0; }

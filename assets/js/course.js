@@ -225,13 +225,11 @@ if (query.get('certificate') === '1') {
       artwork.getBoundingClientRect();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
-    headingFont.then(() => {
-      if (window.playSiteIntro) {
-        window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
-      } else {
-        ready.then(() => document.documentElement.classList.remove('has-certificate-intro', 'certificate-layout-ready'));
-      }
-    });
+    if (window.playSiteIntro) {
+      window.playSiteIntro(main.querySelector('.course-certificate'), wordmarkLetters, {ready});
+    } else {
+      ready.then(() => document.documentElement.classList.remove('has-certificate-intro', 'certificate-layout-ready'));
+    }
   } else {
     document.documentElement.classList.remove('has-certificate-intro');
     document.querySelector('.site-intro')?.remove();

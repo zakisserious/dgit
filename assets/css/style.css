@@ -972,37 +972,6 @@ html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: 
   inset: 0;
   background: radial-gradient(ellipse at 50% 50%,var(--stage-glow),transparent 55%),var(--bg);
 }
-.certificate-intro-label { display: none; }
-.has-certificate-intro .certificate-intro-label {
-  position: absolute;
-  display: block;
-  bottom: 12%;
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: .9rem;
-}
-.has-certificate-intro .site-intro-phrase {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%,-50%);
-}
-.certificate-intro-static .site-intro-phrase::before {
-  content: "DGIT.";
-  font: 800 clamp(2.5rem, 10vw, 6rem)/1 var(--heading-font);
-  color: var(--ink);
-}
-.certificate-intro-static .site-intro-phrase > * { display: none; }
-@media (prefers-reduced-motion: reduce), (forced-colors: active) {
-  .has-certificate-intro .site-intro-phrase::before {
-    content: "DGIT.";
-    font: 800 clamp(2.5rem, 10vw, 6rem)/1 var(--heading-font);
-    color: var(--ink);
-  }
-  .has-certificate-intro .site-intro-phrase > * { display: none; }
-}
 @media print { .site-intro { display: none!important; } }
 @media (prefers-reduced-motion: no-preference){
   .has-site-intro .site-intro{
@@ -1465,7 +1434,7 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
 }
 .has-certificate-intro:not(.certificate-layout-ready) :is(#header, #main, #footer, .certificate-petal-field) { visibility: hidden; }
 
-/* Certificate loader scales the complete logo as a single shape. */
+/* The certificate loader holds its wordmark at a fixed size. */
 .certificate-intro-logo {
   position: absolute;
   top: 50%;
@@ -1473,16 +1442,10 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
   width: min(62vw, 430px);
   aspect-ratio: 80 / 13;
   transform: translate(-50%, -50%);
-  opacity: 0;
   pointer-events: none;
+  color: var(--ink);
 }
-.certificate-intro-logo::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  mask: var(--wordmark-mask) center / 100% 100% no-repeat;
-}
+.certificate-intro-logo svg { display: block; width: 100%; height: 100%; }
 .certificate-intro-logo::after {
   content: "";
   position: absolute;
@@ -1493,4 +1456,6 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
   background: var(--ink);
   animation: wordmark-blink 1.15s step-end infinite;
 }
-.certificate-intro-static .certificate-intro-logo { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .certificate-intro-logo::after { animation: none; }
+}

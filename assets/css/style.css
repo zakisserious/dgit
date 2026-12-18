@@ -1485,3 +1485,9 @@ footer:has(.site-footer){background:#0d0f1a;color:#e8eaf3;padding:clamp(48px,7vw
   .has-dgit-wordmark .footer-wordmark::after{background:linear-gradient(100deg,#aca9ee,var(--project-accent,#7c83ff) 55%,#aca9ee)}
 }
 @media(max-width:760px){.site-footer{grid-template-columns:1fr}.footer-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Dock slides away over the footer; the footer runs to the bottom of the page */
+.site-dock{transition:translate .3s var(--motion-ease, ease),opacity .3s}
+.site-dock.dock-away{translate:0 140%;opacity:0;pointer-events:none}
+body:has(.site-dock):has(.site-footer){padding-bottom:0}
+footer:has(.site-footer){padding-bottom:env(safe-area-inset-bottom)}
+@media(prefers-reduced-motion:reduce){.site-dock{transition:none}}

@@ -253,7 +253,7 @@ const footerColumns = [
 const footerContent = `<div class="wrap site-footer">
     <div class="footer-about">
       <p>DGIT teaches the AI skills you’ll actually use at work. Short lessons, real prompts, and feedback that tells you why.</p>
-      <p class="footer-legal">© ${new Date().getFullYear()} DGIT · Don’t Get It Twisted · <a class="icon-credit" href="https://streamlinehq.com">Icons by Streamline</a></p>
+      <p class="footer-legal">© ${new Date().getFullYear()} DGIT · Don’t Get It Twisted</p>
     </div>
     <nav class="footer-links" aria-label="Footer">${footerColumns.map(([title, links]) => `<div>
       <h2>${title}</h2>
@@ -268,6 +268,12 @@ document.documentElement.classList.toggle('dark', state.dark === true);
 const wordmarkLetters = setDgitWordmark();
 footer.innerHTML = footerContent;
 renderDock();
+// The footer repeats every link, so the dock steps aside while the footer is on screen.
+if ('IntersectionObserver' in window) {
+  const dock = document.querySelector('.site-dock');
+  if (dock) new IntersectionObserver(([entry]) => dock.classList.toggle('dock-away', entry.isIntersecting))
+    .observe(footer);
+}
 if (isLearnerPage) {
   document.body.classList.add('app-shell');
   header.innerHTML = `<div class="wrap app-header">

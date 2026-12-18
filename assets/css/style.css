@@ -446,9 +446,8 @@ header {
 .home-header { justify-content: flex-start; }
 .home-brand { gap: 10px; }
 
-/* Dock: phones only */
-.site-dock { display: none; }
-@media (max-width: 759.98px) {
+/* Dock: full-width bar on phones, floating block on wider screens */
+@media all {
   body:has(.site-dock) { padding-bottom: var(--dock-height); }
   .site-dock {
     position: fixed;
@@ -1312,3 +1311,18 @@ html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: 
 .dark .hearts .heart.lost { filter: grayscale(1) brightness(2.4); }
 .dark .seg-bar > span { background: var(--slate-600); }
 .dark .seg-bar > span.on { background: var(--accent); }
+
+@media (min-width: 760px) {
+  body:has(.site-dock) { padding-bottom: calc(var(--dock-height) + 48px); }
+  .site-dock {
+    inset: auto auto 20px 50%;
+    width: min(560px, calc(100% - 48px));
+    translate: -50% 0;
+    border-top: 0;
+    box-shadow: 0 -4px 0 0 var(--edge), 0 4px 0 0 var(--edge), -4px 0 0 0 var(--edge), 4px 0 0 0 var(--edge), 4px 8px 0 0 var(--edge), 8px 4px 0 0 var(--edge);
+  }
+  .site-dock.dock-away { translate: -50% 160%; }
+  .dock-more { inset: auto max(24px, calc(50% - 280px)) calc(var(--dock-height) + 40px) auto; }
+}
+.site-dock { --edge: var(--ink); }
+.dark .site-dock { --edge: var(--slate-200); }

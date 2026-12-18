@@ -23,7 +23,8 @@
   const day = value => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const tile = (icon, value, label, note) => {
     const box = el('div', 'stat-tile');
-    box.append(el('span', 'stat-icon', icon), el('strong', '', value), el('span', '', label));
+    const art = Object.assign(el('img', 'pixel-icon'), { src: 'assets/img/icons/' + icon, alt: '', width: 28, height: 28 });
+    box.append(art, el('strong', '', value), el('span', '', label));
     if (note) box.append(el('small', 'muted', note));
     return box;
   };
@@ -51,7 +52,7 @@
     photo.type = 'button';
     photo.setAttribute('aria-label', 'Change profile icon');
     photo.append(account?.avatarNode({avatar: state.guestAvatar}, 'avatar avatar-xl') ?? el('span', 'avatar avatar-xl', '🙂'),
-      el('span', 'avatar-edit-badge', '✎'));
+      el('span', 'avatar-edit-badge', 'Edit'));
     photo.disabled = !account;
     photo.onclick = edit;
     hero.append(photo);
@@ -64,8 +65,9 @@
     who.append(actions);
     hero.append(who);
     const tiles = el('div', 'stat-tiles');
-    tiles.append(tile('⚡', `${state.xp ?? 0}`, 'XP'), tile('🔥', `${state.streak ?? 0}`, 'day streak'),
-      tile('♥', `${state.hearts ?? 5}`, 'hearts'), tile('✓', `${lessons}`, 'lessons done'));
+    tiles.append(tile('xp.svg', `${state.xp ?? 0}`, 'XP'),
+      state.streak ? tile('streak.svg', `${state.streak}`, 'day streak') : tile('streak.svg', '0', 'Start your streak today'),
+      tile('heart.png', `${state.hearts ?? 5}`, 'hearts'), tile('certificate.png', `${lessons}`, 'lessons done'));
     const perks = el('ul', 'perks');
     for (const text of ['Your progress on every device', 'A profile photo and a place on the weekly leaderboard', 'Trophies as you learn', 'AI feedback on your prompts'])
       perks.append(el('li', '', text));
@@ -140,7 +142,7 @@
     const photo = el('button', 'avatar-edit');
     photo.type = 'button';
     photo.setAttribute('aria-label', 'Change profile photo or icon');
-    photo.append(account.avatarNode(profile, 'avatar avatar-xl'), el('span', 'avatar-edit-badge', '📷'));
+    photo.append(account.avatarNode(profile, 'avatar avatar-xl'), el('span', 'avatar-edit-badge', 'Edit'));
     photo.onclick = () => edit(true);
     const who = el('div', 'profile-who');
     const facts = el('div', 'profile-facts');
@@ -157,10 +159,11 @@
     const nextHeart = s.next_heart_at ? `next in ${Math.max(1, Math.round((new Date(s.next_heart_at) - Date.now()) / 60000))} min` : 'full';
     const tiles = el('div', 'stat-tiles');
     tiles.append(
-      tile('⚡', `${s.xp}`, 'total XP', `${done.size} lessons done`),
-      tile('🔥', `${s.streak}`, 'day streak', s.last_active_day ? `last active ${day(s.last_active_day)}` : 'start today'),
-      tile('♥', `${s.hearts}/5`, 'hearts', nextHeart),
-      tile('🏆', myRow ? `#${myRow.rank}` : '—', 'this week', myRow ? `${myRow.xp} XP this week` : 'earn XP to rank')
+      tile('xp.svg', `${s.xp}`, 'total XP', `${done.size} lessons done`),
+      s.streak ? tile('streak.svg', `${s.streak}`, 'day streak', s.last_active_day ? `last active ${day(s.last_active_day)}` : '')
+        : tile('streak.svg', '0', 'Start your streak today'),
+      tile('heart.png', `${s.hearts}/5`, 'hearts', nextHeart),
+      tile('trophy.svg', myRow ? `#${myRow.rank}` : 'None', 'this week', myRow ? `${myRow.xp} XP this week` : 'Earn XP to rank')
     );
 
     // Progress per track and course
@@ -223,7 +226,7 @@
       return item;
     };
     settings.append(
-      row('Email', me.email ?? '—'),
+      row('Email', me.email ?? 'Not set'),
       row('Password', 'Sign in with email and password, Google, or an email link.', button('Change password', 'btn', () => account.changePassword()))
     );
     const danger = el('details', 'danger-zone');

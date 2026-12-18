@@ -152,7 +152,7 @@ function foldCourseProgress() {
     const lessons = [...Object.values(state.completed ?? {}), ...Object.values(foldCourseProgress())]
       .reduce((total, list) => total + list.length, 0);
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-    return `${state.xp} XP, a ${state.streak}-day streak and ${plural(lessons, 'completed lesson')}`;
+    return `${state.xp} XP, ${state.streak ? `a ${state.streak} day streak` : 'no streak yet'} and ${plural(lessons, 'completed lesson')}`;
   }
 
   const pixelAvatarPath = key => Object.hasOwn(pixelAvatars, key)
@@ -485,7 +485,7 @@ function foldCourseProgress() {
   }
 
   function signInPanel(title, intro, sheet = false) {
-    const progress = sheet ? `<div class="stats"><span class="chip">⚡ ${state.xp} XP</span><span class="chip">${state.streak}-day streak</span><span class="chip">♥ ${state.hearts} hearts</span></div>` : '';
+    const progress = sheet ? `<div class="stats"><span class="chip">${pixelIcon('xp.svg')} ${state.xp} XP</span><span class="chip">${pixelIcon('streak.svg')} ${state.streak ? state.streak + ' day streak' : 'Start your streak today'}</span><span class="chip">${pixelIcon('heart.png')} ${state.hearts} hearts</span></div>` : '';
     openDialog(`<p class="eyebrow">${sheet ? 'Lesson 1 complete' : 'Your account'}</p><h3>${title}</h3><p class="muted">${intro}</p>${progress}
       <button class="btn primary" id="google-sign-in" type="button">Continue with Google</button>
       <form id="email-sign-in" novalidate>

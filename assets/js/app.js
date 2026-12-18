@@ -168,6 +168,26 @@ const comparisonExamples = {
   }
 };
 const vaguePrompt = 'Help me with this.';
+const lessonChecks = [
+  {
+    question: 'Which instruction gives AI what it needs for this task?',
+    hint: 'Name the task, the audience, and the output you need. Include any facts or limits the result should respect.',
+    distractor: 'Ask AI to suggest ideas and leave the format up to it.',
+    correct: 1
+  },
+  {
+    question: 'What should you do with the missing or unconfirmed detail?',
+    hint: 'Keep confirmed details separate from gaps. Flag what needs to be checked before anyone relies on it.',
+    distractor: 'Leave out the missing detail without telling the reader.',
+    correct: 0
+  },
+  {
+    question: 'What should you do before sharing or acting on this draft?',
+    hint: 'Compare the draft with the source. Correct unsupported claims and flag anything you still need to verify.',
+    distractor: 'Reread the draft for tone and consistency, then publish it.',
+    correct: 2
+  }
+];
 const initial = {role:'marketing', level:'New to AI', goal:5, xp:0, hearts:5, streak:0, completed:{}, vault:[]};
 const dailyGoals = [5, 10, 15, 20, 30, 45, 60];
 const getDailyGoal = value => dailyGoals.includes(Number(value)) ? Number(value) : initial.goal;
@@ -227,7 +247,7 @@ const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''
 const pixelIcon = file => `<img class="pixel-icon ${file.endsWith('.svg') ? 'pixel-mono' : 'pixel-color'}" src="assets/img/icons/${file}" alt="" width="32" height="32" decoding="async">`;
 const courseArtwork = ['ai-brain.png', 'typewriter.png', 'calculator.png', 'notes.svg', 'microchip.png',
   'cogs.png', 'robot.png', 'message.png', 'ruler.png', 'lock.svg'];
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="32" height="26"><span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
+const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="44" height="30"><span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
 const dockTabs = [
   { page: 'index', label: 'Home', icon: 'home.svg' },
   { page: 'tracks', label: 'Tracks', icon: 'tracks.svg' },
@@ -243,8 +263,10 @@ const morePages = [
 const isLearnerPage = ['learn', 'course', 'practice', 'progression', 'leaderboard', 'profile'].includes(page);
 const header = document.querySelector('header');
 const footer = document.querySelector('footer');
-const themeButton = `<button class="btn" id="theme" type="button" aria-label="Dark mode" aria-pressed="${state.dark === true}">◐</button>`;
-const publicHeader = `<div class="wrap nav">${brand}<nav class="navlinks" aria-label="Main">${Object.entries({tracks:'Tracks',learn:'Learn',practice:'Practice'}).map(([id,label])=>`<a href="${id}.html" ${page===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav><div class="actions">${themeButton}${button(state.started?'learn.html':'start.html',state.started?'My playbook':'Get started ↗',true)}</div></div>`;
+const themeButton = `<button class="btn" id="theme" type="button" aria-label="Dark mode" aria-pressed="${state.dark === true}">${state.dark === true ? 'Light' : 'Dark'}</button>`;
+const navPages = {tracks:'Tracks', learn:'Learn', practice:'Practice', progression:'Progress', leaderboard:'Leaderboard'};
+const navLinks = `<nav class="navlinks" aria-label="Main">${Object.entries(navPages).map(([id,label])=>`<a href="${id}.html" ${(page === 'course' ? 'learn' : page)===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
+const publicHeader = `<div class="wrap nav">${brand}${navLinks}<div class="actions">${themeButton}${button(state.started?'learn.html':'tracks.html',state.started?'My playbook':'Pick your track',true)}</div></div>`;
 const footerColumns = [
   ['Learn', [['tracks.html', 'Tracks'], ['learn.html', 'Your learning path'], ['practice.html', 'Practice lab'], ['tracks.html#curriculum', 'Courses']]],
   ['Progress', [['progression.html', 'Course progression'], ['leaderboard.html', 'Leaderboard'], ['profile.html', 'Your profile']]],
@@ -278,14 +300,15 @@ if (isLearnerPage) {
   document.body.classList.add('app-shell');
   header.innerHTML = `<div class="wrap app-header">
     ${brand}
+    ${navLinks}
+    <div class="app-stats" aria-label="Learning stats" role="group">
+      <span class="stat">${pixelIcon('streak.svg')} <span data-stat="streak"></span></span>
+      <span class="stat">${pixelIcon('xp.svg')} <span data-stat="xp"></span></span>
+      <span class="stat">${pixelIcon('heart.png')} <span data-stat="hearts"></span></span>
+    </div>
     <select id="app-track" aria-label="Learning track">
       ${Object.entries(roles).map(([id,item]) => `<option value="${id}" ${id === roleKey ? 'selected' : ''}>${item.name}</option>`).join('')}
     </select>
-    <div class="app-stats" aria-label="Learning stats" role="group">
-      <span class="chip">${pixelIcon('streak.svg')} <span data-stat="streak"></span></span>
-      <span class="chip">${pixelIcon('xp.svg')} <span data-stat="xp"></span></span>
-      <span class="chip">${pixelIcon('heart.png')} <span data-stat="hearts"></span></span>
-    </div>
     ${themeButton}
   </div>`;
   document.querySelector('#app-track').onchange = event => {
@@ -354,6 +377,7 @@ document.querySelector('#theme').onclick = event => {
   state.dark = document.body.classList.toggle('dark');
   document.documentElement.classList.toggle('dark', state.dark);
   event.currentTarget.setAttribute('aria-pressed',state.dark);
+  event.currentTarget.textContent = state.dark ? 'Light' : 'Dark';
   save();
 };
 
@@ -414,16 +438,19 @@ function renderDock() {
 }
 
 function updateShellStats() {
+  const streak = Number(state.streak) || 0;
   const labels = {
-    streak: `${state.streak}-day streak`,
-    xp: `${state.xp} XP`,
-    hearts: `${state.hearts} hearts`
+    streak: streak ? `<b class="pixel-num">${streak}</b> day streak` : 'Start your streak today',
+    xp: `<b class="pixel-num">${Number(state.xp) || 0}</b> XP`,
+    hearts: `<b class="pixel-num">${Number(state.hearts) || 0}</b> hearts`
   };
   header.querySelectorAll('[data-stat]').forEach(stat => {
-    stat.textContent = labels[stat.dataset.stat];
+    stat.innerHTML = labels[stat.dataset.stat];
   });
+  document.querySelectorAll('.lesson-xp').forEach(xp => { xp.textContent = `${Number(state.xp) || 0} XP`; });
+  document.querySelectorAll('.lesson-hearts').forEach(hearts => { hearts.outerHTML = heartsMarkup(state.hearts); });
 }
-const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="symbol" aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose track ↗</span></a>`).join('');
+const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="symbol" aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose ${item.name}</span></a>`).join('');
 const intro = (tag,title,description) => `<p class="eyebrow">${tag}</p><h1>${title}</h1><p class="lede">${description}</p>`;
 const pageShell = (contents,narrow=false) => `<div class="wrap page ${narrow?'narrow':''}">${contents}</div>`;
 const comparison = () => `<section class="panel" aria-labelledby="comparison-heading">
@@ -582,60 +609,24 @@ const techTracks = [
   }
 ];
 
-function homeLearningSections() {
-  return `<div class="wrap"><section class="section studio-intro" id="how" aria-labelledby="how-heading">
-    <div class="method-copy">
-      <h2 id="how-heading">How DGIT works</h2>
-      <p class="method-lead">Learn AI by doing the work.</p>
-      <p>Build a playbook around the work you do, then practice in short sessions you can fit into your day.</p>
-    </div>
-    <ol class="method-steps">
-      <li><a href="start.html"><div><h3>Find your starting point</h3><p>Choose your role, AI comfort level, and daily goal.</p></div><span aria-hidden="true">&#8599;</span></a></li>
-      <li><a href="practice.html"><div><h3>Practice with feedback</h3><p>Try realistic tasks, improve your prompts, and check AI outputs.</p></div><span aria-hidden="true">&#8599;</span></a></li>
-      <li><a href="learn.html"><div><h3>See your progress</h3><p>Complete chapters and see what’s next on your skill map.</p></div><span aria-hidden="true">&#8599;</span></a></li>
-    </ol>
-  </section></div>
-  <section class="tech-tracks" id="tech-tracks" aria-labelledby="tech-tracks-heading">
-    <canvas class="binary-background" aria-hidden="true"></canvas>
-    <div class="wrap section tech-track-content">
-    <h2 id="tech-tracks-heading">Tech tracks</h2>
-    <p class="muted">Find a project you’d like to build and explore the tools you’ll need.</p>
-    <div class="tech-track-grid accent-card-grid">
-      ${techTracks.map(({slug, title, outcome, topics, icon: artwork}) => `<a class="tech-track-card" href="tracks.html?tech=${slug}" aria-labelledby="tech-${slug}">
-        <div class="tech-card-heading"><h3 id="tech-${slug}">${title}</h3>${pixelIcon(artwork)}</div>
-        <p class="tech-track-outcome">${outcome}</p>
-        <p class="tech-track-topics">${topics}</p>
-        <span class="tech-track-action">Explore track <span aria-hidden="true">&#8599;</span></span>
-      </a>`).join('')}
-    </div></div>
-  </section>`;
+function heartsMarkup(count) {
+  const hearts = Math.max(0, Number(count) || 0);
+  return `<span class="hearts lesson-hearts" role="img" aria-label="${hearts} hearts">${Array.from({length: Math.max(5, hearts)}, (_, i) =>
+    `<img class="heart${i < hearts ? '' : ' lost'}" src="assets/img/icons/heart.png" alt="" width="20" height="20">`).join('')}</span>`;
 }
 
-function enableStageLogoTilt(image) {
-  const logo = image.closest('.stage-logo');
-  const artwork = image.parentElement;
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const hover = matchMedia('(any-hover: hover) and (any-pointer: fine)');
-
-  function resetTilt() {
-    artwork.style.removeProperty('--logo-tilt-x');
-    artwork.style.removeProperty('--logo-tilt-y');
-  }
-
-  logo.addEventListener('pointermove', event => {
-    if (!motion.matches || !hover.matches || event.pointerType !== 'mouse') return;
-    if (document.documentElement.classList.contains('has-site-intro')) return;
-    const {left, top, width, height} = logo.getBoundingClientRect();
-    const x = (event.clientX - left) / width - 0.5;
-    const y = (event.clientY - top) / height - 0.5;
-    artwork.style.setProperty('--logo-tilt-x', `${-24 * y}deg`);
-    artwork.style.setProperty('--logo-tilt-y', `${28 * x}deg`);
-  });
-  logo.addEventListener('pointerleave', resetTilt);
-  logo.addEventListener('pointercancel', resetTilt);
-  motion.addEventListener('change', resetTilt);
-  hover.addEventListener('change', resetTilt);
+function segmentBar(label, value, max) {
+  return `<div class="seg-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${value}">${
+    Array.from({length: max}, (_, i) => `<span${i < value ? ' class="on"' : ''}></span>`).join('')}</div>`;
 }
+
+function setSegments(bar, value) {
+  bar.setAttribute('aria-valuenow', value);
+  bar.querySelectorAll('span').forEach((segment, i) => segment.classList.toggle('on', i < value));
+}
+
+// Answer choices share one look: a block with a lettered key.
+const answerButton = (text, index, attribute) => `<button class="answer" type="button" ${attribute}="${index}"><span class="answer-key" aria-hidden="true">${'ABCD'[index]}</span><span>${text}</span></button>`;
 
 function enableWordmarkDock(heading, header) {
   const destination = header.querySelector('.home-wordmark-destination');
@@ -663,6 +654,7 @@ function enableWordmarkDock(heading, header) {
     header.classList.toggle('has-docked-wordmark', moving && progress === 1);
     heading.classList.toggle('wordmark-in-transit', moving);
     wordmark.hidden = !moving;
+    destination.style.visibility = moving ? 'hidden' : '';
     if (!moving) return;
 
     const eased = progress * progress * (3 - 2 * progress);
@@ -690,121 +682,137 @@ function enableWordmarkDock(heading, header) {
   update(performance.now());
 }
 
-function enableHorizonMotion(horizon) {
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let squash = 1;
-  let shift = 0;
-  let squashVelocity = 0;
-  let shiftVelocity = 0;
-  let frame;
-  let lastFrame;
+// A real Finance question from the lesson data, playable on the homepage.
+function sampleQuestion() {
+  const lesson = roles.finance.modules[0];
+  const check = lessonChecks[0];
+  const choices = [lesson.wrong, check.distractor];
+  choices.splice(check.correct, 0, lesson.answer);
+  return `<article class="sample-q" data-role="finance" aria-labelledby="sample-question">
+    <div class="sample-strip"><span class="icon-frame">${pixelIcon(roles.finance.icon)}</span><span>Finance: ${lesson.title}</span><span class="pixel-num">+20 XP</span></div>
+    <div class="sample-body">
+      <p class="sample-scenario">${lesson.scenario}</p>
+      <h2 class="sample-question" id="sample-question">${check.question}</h2>
+      <div class="answer-list" role="radiogroup" aria-labelledby="sample-question">${choices.map((choice, i) => answerButton(choice, i, 'data-sample')).join('')}</div>
+      <div class="sample-result" role="status" hidden></div>
+      <button class="btn primary" id="sample-check" type="button" disabled>Check</button>
+    </div>
+  </article>`;
+}
 
-  function update(timestamp) {
-    frame = undefined;
-    const position = horizon.getBoundingClientRect();
-    const viewport = window.innerHeight;
-    const start = Math.max(0, position.top + window.scrollY - viewport / 2);
-    const end = position.bottom + window.scrollY - viewport * 0.35;
-    const progress = Math.max(0, Math.min(1, (window.scrollY - start) / Math.max(1, end - start)));
-    const compression = Math.sin(Math.PI * progress);
-    const release = Math.max(0, (progress - 0.7) / 0.3);
-    const targetSquash = reducedMotion.matches ? 1 : 1 - 0.38 * compression;
-    const targetShift = reducedMotion.matches ? 0 : -8 * compression - 30 * Math.sin(Math.PI * release);
-    const elapsed = lastFrame === undefined ? 1 / 60 : Math.min(0.04, Math.max(0, (timestamp - lastFrame) / 1000));
-    lastFrame = timestamp;
-
-    if (reducedMotion.matches) {
-      squash = 1;
-      shift = squashVelocity = shiftVelocity = 0;
-    } else {
-      const steps = Math.max(1, Math.ceil(elapsed * 120));
-      const dt = elapsed / steps;
-      for (let i = 0; i < steps; i++) {
-        squashVelocity += ((targetSquash - squash) * 125 - squashVelocity * 12) * dt;
-        shiftVelocity += ((targetShift - shift) * 125 - shiftVelocity * 12) * dt;
-        squash += squashVelocity * dt;
-        shift += shiftVelocity * dt;
-      }
-    }
-
-    const settled = Math.abs(targetSquash - squash) < 0.001 && Math.abs(squashVelocity) < 0.005
-      && Math.abs(targetShift - shift) < 0.1 && Math.abs(shiftVelocity) < 0.5;
-    if (settled) {
-      squash = targetSquash;
-      shift = targetShift;
-      squashVelocity = shiftVelocity = 0;
-      lastFrame = undefined;
-    }
-    horizon.style.setProperty('--horizon-squash', squash);
-    horizon.style.setProperty('--horizon-stretch', 1 + (1 - squash) * 0.2);
-    horizon.style.setProperty('--horizon-shift', `${shift}px`);
-    if (!settled) scheduleUpdate();
-  }
-
-  function scheduleUpdate() {
-    if (frame === undefined) frame = requestAnimationFrame(update);
-  }
-
-  window.addEventListener('scroll', scheduleUpdate, {passive: true});
-  window.addEventListener('resize', scheduleUpdate);
-  window.addEventListener('pageshow', scheduleUpdate);
-  reducedMotion.addEventListener('change', scheduleUpdate);
-  scheduleUpdate();
+function bindSampleQuestion(block) {
+  const correct = lessonChecks[0].correct;
+  const options = block.querySelectorAll('[data-sample]');
+  const check = block.querySelector('#sample-check');
+  const result = block.querySelector('.sample-result');
+  let picked;
+  options.forEach(option => {
+    option.setAttribute('role', 'radio');
+    option.setAttribute('aria-checked', 'false');
+    option.onclick = () => {
+      picked = Number(option.dataset.sample);
+      options.forEach(other => other.setAttribute('aria-checked', String(other === option)));
+      check.disabled = false;
+    };
+  });
+  check.onclick = () => {
+    const right = picked === correct;
+    options.forEach(option => {
+      const index = Number(option.dataset.sample);
+      option.disabled = true;
+      option.classList.toggle('correct', index === correct);
+      option.classList.toggle('wrong', index === picked && !right);
+    });
+    result.className = 'sample-result ' + (right ? 'is-correct' : 'is-wrong');
+    result.innerHTML = `<strong>${right ? 'Correct. That earns 20 XP in a real round.' : 'Not quite. The green answer is the one to use.'}</strong>
+      <p>${lessonChecks[0].hint}</p>
+      <button class="btn" type="button" id="sample-retry">Try again</button> <a href="start.html?role=finance">Play the Finance track</a>`;
+    result.hidden = false;
+    check.hidden = true;
+    result.querySelector('#sample-retry').onclick = () => {
+      picked = undefined;
+      options.forEach(option => {
+        option.disabled = false;
+        option.classList.remove('correct', 'wrong');
+        option.setAttribute('aria-checked', 'false');
+      });
+      result.hidden = true;
+      check.hidden = false;
+      check.disabled = true;
+      options[0].focus();
+    };
+    result.querySelector('#sample-retry').focus();
+  };
 }
 
 if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
-  top.className = 'home-header';
-  top.innerHTML = `<div class="stage-logo"><div class="stage-logo-art"><img src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"></div></div>
-    <span class="home-wordmark-destination" aria-hidden="true"></span>
+  top.className = 'wrap home-header';
+  top.innerHTML = `<a class="brand home-brand" href="index.html" aria-label="DGIT home"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="44" height="30"><span class="home-wordmark-destination dgit-wordmark" aria-hidden="true"><span>DGIT<span class="wordmark-dot">.</span></span></span></a>
     <div class="home-docked-wordmark dgit-wordmark" aria-hidden="true" hidden><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></div>
-    <div class="home-controls">
-      <button class="btn binary-toggle" type="button" aria-label="Pause background animation" title="Pause background animation" hidden>
-        <span data-binary-icon="pause">${icon('M9 5v14m6-14v14')}</span>
-        <span data-binary-icon="play" hidden>${icon('M8 5l11 7-11 7z')}</span>
-      </button>
-    </div>`;
+    ${navLinks}
+    <div class="actions home-controls"></div>`;
   top.querySelector('.home-controls').append(theme);
   header.replaceChildren(top);
   initializeHeaderAccount();
-  const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
-  const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="208" height="106"></canvas></span>';
-  main.innerHTML = `<section class="home-stage"><h1 class="home-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></h1><p class="home-tagline">Learn AI for the work you do.</p><div class="home-horizon" aria-hidden="true"></div><section class="stage-courses wrap" id="home-courses" aria-labelledby="stage-courses-heading"><h2 id="stage-courses-heading">Courses</h2><div class="stage-course-grid">${featuredCourses.map(({id, title})=>`<a class="stage-track" href="course.html?id=${id}" data-course="${id}" data-symbol>${trackSymbol}<span class="track-name">${title}<span aria-hidden="true"> &#8599;</span></span></a>`).join('')}</div><a class="btn catalog-link" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a></section><div class="stage-caption" id="stage-caption"></div><a class="stage-scroll" href="#how">How it works <span aria-hidden="true">&#8595;</span></a></section>${homeLearningSections()}<div class="wrap"><section class="section" data-reveal><div class="sectionline"><div><p class="eyebrow">Learning tracks</p><h2>Find your starting point.</h2></div>${button('tracks.html','All tracks &#8599;')}</div><div class="track-list">${trackEntries.map(([key,item])=>`<a class="track-row" href="start.html?role=${key}" data-role="${key}"><span aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span aria-hidden="true">&#8599;</span></a>`).join('')}</div></section></div>`;
-  window.startBinaryBackground?.(main.querySelector('.binary-background'), top.querySelector('.binary-toggle'), theme);
-  const logo = top.querySelector('.stage-logo img');
-  enableStageLogoTilt(logo);
+  const certificateCourse = featuredCourses[0];
+  main.innerHTML = `<section class="wrap home-hero">
+      <div class="hero-copy">
+        <h1 class="home-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></h1>
+        <p class="hero-headline">Don’t get it twisted.</p>
+        <p class="hero-sub">Learn to use AI at work in five-minute rounds. Pick your job, play a lesson, keep the prompts that work.</p>
+        <a class="btn primary btn-lg" href="tracks.html">Pick your track</a>
+      </div>
+      ${sampleQuestion()}
+    </section>
+    <section class="wrap home-section" aria-labelledby="tracks-heading">
+      <div class="section-head"><h2 id="tracks-heading">Pick the job you actually do</h2><p>Five tracks with three lessons each, written around real tasks.</p></div>
+      <div class="track-blocks">${Object.entries(roles).map(([key, item], i) => `<a class="track-block${i < 2 ? ' big' : ''}" href="start.html?role=${key}" data-role="${key}">
+        <span class="icon-frame">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link-text">Start ${item.name}</span></a>`).join('')}</div>
+    </section>
+    <section class="ink-band home-section" id="how" aria-labelledby="how-heading"><div class="wrap">
+      <h2 id="how-heading">One round, five minutes</h2>
+      <ol class="round-steps">
+        <li><span class="step-num">1</span><h3>Pick your job</h3><p>Choose a track, how often you use AI, and a daily goal.</p></li>
+        <li><span class="step-num">2</span><h3>Read the situation</h3><p>Every lesson starts with a real task from that job.</p></li>
+        <li><span class="step-num">3</span><h3>Choose the better instruction</h3><p>Pick what gets AI to do it right. A wrong pick costs a heart.</p></li>
+        <li><span class="step-num">4</span><h3>Keep what works</h3><p>Earn 20 XP per lesson and save your best prompts in the practice lab.</p></li>
+      </ol>
+    </div></section>
+    <section class="wrap home-section keep" aria-labelledby="keep-heading">
+      <div class="keep-copy">
+        <h2 id="keep-heading">Keep what you earn</h2>
+        <p>Every understanding check you pass grows your course tree. Finish a course and you get a certificate you can print.</p>
+        <a class="btn" href="progression.html">See your progression</a>
+      </div>
+      <div class="keep-art">
+        <img class="keep-tree" src="assets/img/progression-tree.png" alt="" width="937" height="1678">
+        <div class="cert-preview" aria-label="Certificate preview">
+          <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="58" height="40">${pixelIcon('certificate.png')}</div>
+          <h3>Certificate of completion</h3>
+          <p><strong>${certificateCourse.title}</strong></p>
+          <p>All ${certificateCourse.modules.length} understanding checks passed</p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap home-section" id="home-courses" aria-labelledby="courses-heading">
+      <div class="section-head"><h2 id="courses-heading">Courses</h2><p>Self-paced courses with understanding checks and a certificate at the end.</p></div>
+      <div class="course-blocks">${featuredCourses.map(({id, title, level, modules}) => `<a class="course-block" href="course.html?id=${id}" data-course="${id}">
+        <span class="icon-frame">${pixelIcon(courseArtwork[id - 1] ?? 'module.png')}</span><h3>${title}</h3><p class="muted">${level}, ${modules.length} modules</p></a>`).join('')}</div>
+      <a class="btn" href="tracks.html#curriculum">Browse all ${courseCatalog.length} courses</a>
+    </section>`;
+  bindSampleQuestion(main.querySelector('.sample-q'));
   window.playSiteIntro?.(main.querySelector('.home-wordmark'), wordmarkLetters);
   enableWordmarkDock(main.querySelector('.home-wordmark'), header);
-  enableHorizonMotion(main.querySelector('.home-horizon'));
-  const caption = document.querySelector('#stage-caption');
-  const defaultCaption = caption.textContent;
-  let captionMotion;
-  function updateCaption(text) {
-    if (text === caption.textContent) return;
-    caption.textContent = text;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    captionMotion?.cancel();
-    captionMotion = caption.animate([{opacity:.35, transform:'translateY(5px)'},{opacity:1, transform:'translateY(0)'}], {duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});
-  }
-  main.querySelectorAll('[data-symbol]').forEach(link=>{
-    const description = featuredCourses.find(course => course.id === Number(link.dataset.course)).description;
-    const show = () => updateCaption(description);
-    const reset = () => updateCaption(defaultCaption);
-    link.addEventListener('pointerenter',show);
-    link.addEventListener('focus',show);
-    link.addEventListener('pointerleave',()=>{if (document.activeElement!==link) reset();});
-    link.addEventListener('blur',()=>{if (!link.matches(':hover')) reset();});
-  });
-  window.animateCourseSymbols?.(main.querySelectorAll('[data-symbol]'), theme);
 }
 if (page === 'tracks') {
   const techTrack = techTracks.find(track => track.slug === query.get('tech'));
   if (techTrack) {
     const {title, outcome, topics, project} = techTrack;
     document.title = `${title} • DGIT`;
-    main.innerHTML = pageShell(`<a class="btn tech-track-back" href="index.html#tech-tracks">&#8592; All tech tracks</a>
+    main.innerHTML = pageShell(`<a class="btn tech-track-back" href="tracks.html#tech-tracks">All tech tracks</a>
       ${intro('Tech track', title, outcome)}
       <section class="panel" aria-labelledby="starter-project"><h2 id="starter-project">Starter project</h2><p>${project}</p></section>
       <section class="panel" aria-labelledby="track-topics"><h2 id="track-topics">Tools and topics</h2><p>${topics}</p></section>`, true);
@@ -817,6 +825,16 @@ if (page === 'tracks') {
         ${course.projectTitle ? `<p><strong>Final project</strong> &middot; ${course.projectTitle}</p>` : ''}
         ${button('course.html?id=' + course.id, course.format === 'self-paced' ? 'Open course' : 'View outline', course.format === 'self-paced')}
       </article>`).join('')}</div>
+    </section>
+    <section class="tech-tracks" id="tech-tracks" aria-labelledby="tech-tracks-heading">
+      <h2 id="tech-tracks-heading">Tech tracks</h2>
+      <p class="muted">Find a project you’d like to build and explore the tools you’ll need.</p>
+      <div class="grid">${techTracks.map(({slug, title, outcome, topics, icon: artwork}) => `<a class="card tech-track-card" href="tracks.html?tech=${slug}" aria-labelledby="tech-${slug}">
+        <div class="tech-card-heading"><h3 id="tech-${slug}">${title}</h3>${pixelIcon(artwork)}</div>
+        <p class="tech-track-outcome">${outcome}</p>
+        <p class="tech-track-topics">${topics}</p>
+        <span class="tech-track-action">Explore track</span>
+      </a>`).join('')}</div>
     </section>`);
   }
 }
@@ -826,7 +844,7 @@ if (page === 'start') {
       <label for="role">Your track</label><select id="role" name="role">${Object.entries(roles).map(([id,item]) => `<option value="${id}" ${id === roleKey ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
       <label for="level">AI comfort level</label><select id="level" name="level">${Object.keys(comfortLevels).map(level => `<option ${level === getComfortLevel(state.level) ? 'selected' : ''}>${level}</option>`).join('')}</select>
       <label for="goal">Daily time goal</label><select id="goal" name="goal">${dailyGoals.map(minutes => `<option value="${minutes}" ${minutes === getDailyGoal(state.goal) ? 'selected' : ''}>${minutes} minutes</option>`).join('')}</select>
-      <button class="btn primary">Build my playbook ↗</button>
+      <button class="btn primary">Build my playbook</button>
     </form>${comparison()}`, true);
   bindComparison();
   document.querySelector('#setup').onsubmit = event => {
@@ -836,7 +854,7 @@ if (page === 'start') {
     save();
     event.currentTarget.classList.add('building');
     const {chapters} = buildPlaybook(state.role, state.level);
-    event.currentTarget.innerHTML = `<h2 role="status">Building your AI playbook</h2><ul class="assembly" aria-hidden="true">${chapters.map(({title}, position) => `<li style="--step:${position}">${title}</li>`).join('')}</ul><div class="progress progress-building" aria-hidden="true"></div>`;
+    event.currentTarget.innerHTML = `<h2 role="status">Building your AI playbook</h2><ul class="assembly" aria-hidden="true">${chapters.map(({title}, position) => `<li style="--step:${position}">${title}</li>`).join('')}</ul>`;
     setTimeout(()=>location.href='learn.html',matchMedia('(prefers-reduced-motion: reduce)').matches?0:1450);
   };
 }
@@ -853,14 +871,14 @@ dialog.addEventListener('close', () => {
 
 // Centred dialog for account panels (account.js, profile.js).
 function openDialog(content) {
-  dialog.classList.remove('bottom-sheet');
+  dialog.classList.remove('bottom-sheet', 'lesson-sheet');
   dialog.removeAttribute('aria-labelledby');
   dialog.innerHTML = '<form method="dialog"><button class="btn close" aria-label="Close">×</button></form>' + content;
   if (!dialog.open) dialog.showModal();
 }
 
 function openSheet(title, content, returnFocus) {
-  dialog.classList.remove('sheet');
+  dialog.classList.remove('sheet', 'lesson-sheet');
   sheetReturnFocus = returnFocus;
   dialog.classList.add('bottom-sheet');
   dialog.setAttribute('aria-labelledby', 'sheet-title');
@@ -954,26 +972,6 @@ function completeLesson(key,lesson) {
   save();
   updateShellStats();
 }
-const lessonChecks = [
-  {
-    question: 'Which instruction gives AI what it needs for this task?',
-    hint: 'Name the task, the audience, and the output you need. Include any facts or limits the result should respect.',
-    distractor: 'Ask AI to suggest ideas and leave the format up to it.',
-    correct: 1
-  },
-  {
-    question: 'What should you do with the missing or unconfirmed detail?',
-    hint: 'Keep confirmed details separate from gaps. Flag what needs to be checked before anyone relies on it.',
-    distractor: 'Leave out the missing detail without telling the reader.',
-    correct: 0
-  },
-  {
-    question: 'What should you do before sharing or acting on this draft?',
-    hint: 'Compare the draft with the source. Correct unsupported claims and flag anything you still need to verify.',
-    distractor: 'Reread the draft for tone and consistency, then publish it.',
-    correct: 2
-  }
-];
 
 function buildPlaybook(track, comfortLevel) {
   const {difficulty, order} = comfortLevels[getComfortLevel(comfortLevel)];
@@ -988,14 +986,6 @@ function renderCourseProgression() {
     return {course, progress, complete: courseIsComplete(course, progress)};
   });
   const completed = entries.filter(entry => entry.complete);
-  const tintedCourses = new Set(completed.map(({course}) => course.id).sort((a, b) => a - b)
-    .filter((_, index) => index % 3 !== 2));
-  const cardStyles = [
-    'completion-gold completion-lift completion-entry-editorial',
-    'completion-violet completion-tilt completion-entry-editorial',
-    'completion-lime completion-tilt',
-    'completion-orchid completion-lift'
-  ];
 
   main.innerHTML = pageShell(`<section class="course-progression" aria-labelledby="course-progression-heading">
     <div class="sectionline">
@@ -1015,16 +1005,13 @@ function renderCourseProgression() {
           const active = progress.checks.length > 0;
           const status = complete ? 'complete' : active ? 'active' : 'locked';
           const courseLink = 'course.html?id=' + course.id;
-          const certificateStyle = complete
-            ? ' completion-entry ' + cardStyles[(course.id * 3 + 1) % cardStyles.length] + (tintedCourses.has(course.id) ? ' completion-tinted' : '')
-            : '';
           return `<li class="course-branch ${status}" style="--branch-row:${index + 1}">
             <div class="course-branch-arm" aria-hidden="true">
               <div class="tree-branch-growth">
                 <span class="tree-branch-wood"></span>
               </div>
             </div>
-            <div class="branch-card-reveal${certificateStyle}">
+            <div class="branch-card-reveal">
             ${complete ? `<article class="completion-card">
               <p class="completion-meta"><span>${progress.completedAt ? courseCompletionDate(progress.completedAt) : 'Course completed'}</span><span>${course.level}</span></p>
               <div class="completion-card-heading"><h3>${course.title}</h3>${pixelIcon('certificate.png')}</div>
@@ -1048,42 +1035,6 @@ function renderCourseProgression() {
     </div>
   </section>`);
 
-  const branches = main.querySelectorAll('.course-branch');
-  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    main.querySelector('.course-tree-branches').classList.add('tree-reveal-enabled');
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add('branch-discovered');
-        observer.unobserve(entry.target);
-      }
-    }, {threshold: 0.18, rootMargin: '0px 0px -5% 0px'});
-    for (const branch of branches) {
-      observer.observe(branch);
-      branch.addEventListener('focusin', () => {
-        branch.classList.add('branch-discovered');
-        observer.unobserve(branch);
-      }, {once: true});
-    }
-  }
-
-  const tilt = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
-  main.querySelectorAll('.branch-card-reveal').forEach(entry => {
-    const reset = () => {
-      entry.style.removeProperty('--card-tilt-x');
-      entry.style.removeProperty('--card-tilt-y');
-    };
-    entry.addEventListener('pointermove', event => {
-      if (!tilt.matches || event.pointerType !== 'mouse') return;
-      const {left, top, width, height} = entry.getBoundingClientRect();
-      const x = (event.clientX - left) / width - 0.5;
-      const y = (event.clientY - top) / height - 0.5;
-      entry.style.setProperty('--card-tilt-x', `${-7 * y}deg`);
-      entry.style.setProperty('--card-tilt-y', `${9 * x}deg`);
-    }, {passive: true});
-    entry.addEventListener('pointerleave', reset);
-    entry.addEventListener('pointercancel', reset);
-  });
 }
 
 function renderLearn() {
@@ -1091,15 +1042,14 @@ function renderLearn() {
   const done = state.completed[roleKey] || [];
   const next = chapters.find(chapter => !done.includes(chapter.index))?.index;
   main.innerHTML = pageShell(`${intro('Your playbook',role.name,'Work through your chapters and put each new skill into practice.')}
-    ${button('progression.html', 'View course progression')}
+    <div class="actions learn-actions">${button('progression.html', 'View course progression')}</div>
     <section class="panel">
       <h2>Chapter selection</h2>
       ${progressBar('Track progress', done.length, chapters.length)}
       <p class="muted">${done.length} of ${chapters.length} chapters complete · ${difficulty} practice</p>
       <ol class="skill-map" role="list">${chapters.map(({index, title}, position) => {
         const status = done.includes(index) ? 'complete' : index === next ? 'current' : 'locked';
-        const marker = status === 'complete' ? '✓' : status === 'current' ? position + 1
-          : pixelIcon('lock.svg');
+        const marker = status === 'locked' ? pixelIcon('lock.svg') : position + 1;
         return `<li class="skill-step ${status}" ${status === 'current' ? 'aria-current="step"' : ''}>
           <span class="skill-node" aria-hidden="true">${marker}</span>
           <div class="skill-chapter">
@@ -1121,27 +1071,47 @@ function showLesson(index, opener) {
   const choices = [lesson.wrong, check.distractor];
   choices.splice(check.correct, 0, lesson.answer);
   if (difficulty === 'Challenge') choices.push(lesson.shortcut);
-  const scenario = `<p>${lesson.scenario}</p>${difficulty === 'Challenge' ? `<p>${lesson.complication}</p>` : ''}`;
-  openSheet(lesson.title, `<p class="eyebrow">${role.name} · ${difficulty} practice</p>
-    ${progressBar('Lesson step', 1, 2)}
-    <div id="lesson-step">${scenario}
-      ${difficulty === 'Guided' ? `<p><strong>Hint</strong> &middot; ${check.hint}</p>` : ''}
-      <button id="check" class="btn primary" type="button">Check my understanding</button>
-    </div>`, opener);
-  dialog.querySelector('#check').onclick = () => {
-    dialog.querySelector('progress').value = 2;
-    dialog.querySelector('#lesson-step').innerHTML = `${scenario}<p id="lesson-question" tabindex="-1"><strong>${check.question}</strong></p>
-      <div class="lesson-options">${choices.map((option, i) => `<button class="btn" type="button" data-option="${i}">${option}</button>`).join('')}</div>
+  const scenario = `<div class="scenario-block"><p>${lesson.scenario}</p>${difficulty === 'Challenge' ? `<p>${lesson.complication}</p>` : ''}</div>`;
+  dialog.classList.remove('sheet', 'bottom-sheet');
+  dialog.classList.add('lesson-sheet');
+  dialog.setAttribute('aria-labelledby', 'sheet-title');
+  sheetReturnFocus = opener;
+  dialog.innerHTML = `<div class="lesson-bar"><div class="lesson-top">
+      <form method="dialog"><button class="btn" type="submit">Exit</button></form>
+      ${segmentBar('Lesson step', 1, 2)}
+      ${heartsMarkup(state.hearts)}
+      <span class="lesson-xp pixel-num">${Number(state.xp) || 0} XP</span>
+    </div></div>
+    <div class="lesson-body"><div class="lesson-column">
+      <div class="lesson-meta"><span class="track-tag" data-role="${roleKey}">${pixelIcon(role.icon)}${role.name}</span><span class="muted">${difficulty} practice</span></div>
+      <h2 id="sheet-title" tabindex="-1">${lesson.title}</h2>
+      <div id="lesson-step">${scenario}
+        ${difficulty === 'Guided' ? `<p class="lesson-hint"><strong>Hint:</strong> ${check.hint}</p>` : ''}
+      </div>
+    </div></div>
+    <div class="lesson-bottom"><div class="lesson-bottom-inner">
       <p class="feedback" role="status"></p>
-      <button class="btn primary" id="finish" type="button" disabled>${review ? 'Close review' : 'Finish lesson'}</button>`;
+      <button id="check" class="btn primary" type="button">Check my understanding</button>
+    </div></div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector('#sheet-title').focus();
+  dialog.querySelector('#check').onclick = () => {
+    setSegments(dialog.querySelector('.seg-bar'), 2);
+    dialog.querySelector('#lesson-step').innerHTML = `${scenario}<p class="lesson-question" id="lesson-question" tabindex="-1">${check.question}</p>
+      <div class="answer-list">${choices.map((option, i) => answerButton(option, i, 'data-option')).join('')}</div>`;
+    dialog.querySelector('.lesson-bottom-inner').innerHTML = `<p class="feedback" role="status">Pick the instruction you would give.</p>
+      <button class="btn primary" id="finish" type="button" disabled>${review ? 'Close review' : 'Continue'}</button>`;
     dialog.querySelector('#lesson-question').focus();
     const options = dialog.querySelectorAll('[data-option]');
-    const feedback = dialog.querySelector('.feedback');
+    const bottom = dialog.querySelector('.lesson-bottom');
+    const feedback = bottom.querySelector('.feedback');
     const finish = dialog.querySelector('#finish');
     options.forEach(control => control.onclick = () => {
       window.dgitAccount?.answered?.(roleKey + '-' + (index + 1), Number(control.dataset.option));
       if (Number(control.dataset.option) === check.correct) {
-        feedback.textContent='Correct. You’re ready to finish.';
+        feedback.textContent = review ? 'Correct.' : 'Correct. Continue to collect 20 XP.';
+        bottom.className = 'lesson-bottom is-correct';
+        control.classList.add('correct');
         finish.disabled = false;
         options.forEach(option => { option.disabled = true; });
         finish.focus();
@@ -1152,7 +1122,8 @@ function showLesson(index, opener) {
         save();
         updateShellStats();
       }
-      feedback.textContent = 'Try again. ' + check.hint;
+      feedback.textContent = 'Not quite. ' + check.hint;
+      bottom.className = 'lesson-bottom is-wrong';
       control.classList.add('wrong');
       control.disabled = true;
       dialog.querySelector('[data-option]:enabled').focus();
@@ -1187,7 +1158,7 @@ if (page === 'leaderboard') {
     <div class="pixel-page-heading"><h1>Leaderboard</h1>${pixelIcon('crown.png')}</div>
     <section class="panel">
       <h2>Your XP</h2>
-      <p><strong id="leaderboard-xp"></strong> earned on this device.</p>
+      <p><strong class="xp-total" id="leaderboard-xp"></strong> earned on this device.</p>
       <p class="muted">Shared rankings aren’t available yet.</p>
       ${button('learn.html', 'Continue learning', true)}
     </section>`, true);
@@ -1238,15 +1209,4 @@ if (page==='practice') {
     status.textContent='Prompt saved to your vault.';
   };
   showVault();
-}
-if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const observer = new IntersectionObserver(entries=>entries.forEach(entry=>{
-    if (!entry.isIntersecting) return;
-    entry.target.classList.replace('pending','reveal');
-    observer.unobserve(entry.target);
-  }));
-  document.querySelectorAll('[data-reveal]').forEach(section=>{
-    section.classList.add('pending');
-    observer.observe(section);
-  });
 }

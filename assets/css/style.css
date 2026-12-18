@@ -1094,15 +1094,19 @@ footer {
   --edge: var(--paper);
 }
 .site-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px clamp(32px, 6vw, 96px); align-items: start; }
-.footer-about { max-width: 400px; }
-.footer-about p { font-size: .95rem; }
-.footer-about .footer-legal { margin-top: 28px; color: #94A3B8; font-size: .85rem; }
+.footer-about { max-width: 440px; display: grid; gap: 14px; justify-items: start; }
+.footer-about p { margin: 0; font-size: 1rem; line-height: 1.55; }
+.footer-about .footer-pitch { color: var(--paper); font: 800 clamp(1.6rem, 3vw, 2.2rem)/1.1 var(--site-font); letter-spacing: -.01em; }
+.footer-cta { margin-top: 10px; }
+.footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 20px; border-top: 4px solid #1E293B; color: #94A3B8; font-size: .9rem; }
+.footer-bar a { color: var(--paper); font-weight: 600; }
+.footer-bar a:hover { color: var(--indigo-300); }
 .footer-links { display: grid; grid-template-columns: repeat(3, auto); gap: 32px clamp(40px, 6vw, 96px); }
 .footer-links h2 { margin: 0 0 16px; color: #94A3B8; font: 700 .9rem/1 var(--site-font); letter-spacing: 0; }
 .footer-links ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .footer-links a { color: var(--paper); font-size: .95rem; font-weight: 550; }
 .footer-links a:hover { color: var(--indigo-300); text-decoration: underline; text-underline-offset: 4px; }
-.footer-giant { margin-top: clamp(56px, 9vw, 120px); padding: 0 24px clamp(32px, 5vw, 64px); display: flex; justify-content: center; line-height: 0; }
+.footer-giant { margin-top: clamp(56px, 9vw, 112px); padding: 0 24px clamp(40px, 6vw, 80px); display: flex; justify-content: center; line-height: 0; }
 .footer-logo { display: block; width: min(100%, 1100px); height: auto; color: #F4F3EF; --dgit-slip: #9DB2FF; }
 .footer-wordmark { position: relative; width: 94%; color: var(--indigo-300); font: 400 clamp(4rem, 24vw, 22rem)/.8 var(--heading-font); letter-spacing: .04em; transform: translateY(18%); }
 

@@ -276,15 +276,17 @@ const footerColumns = [
 ];
 const footerContent = `<div class="wrap site-footer">
     <div class="footer-about">
-      <p>DGIT teaches the AI skills you’ll actually use at work. Short lessons, real prompts, and feedback that tells you why.</p>
-      <p class="footer-legal">© ${new Date().getFullYear()} DGIT · Don’t Get It Twisted</p>
+      <p class="footer-pitch">Five minutes a day is enough.</p>
+      <p>Short lessons built around your job, real prompts, and feedback that tells you why.</p>
+      <a class="btn primary footer-cta" href="start.html">Pick your track</a>
     </div>
     <nav class="footer-links" aria-label="Footer">${footerColumns.map(([title, links]) => `<div>
       <h2>${title}</h2>
       <ul>${links.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul>
     </div>`).join('')}</nav>
   </div>
-  <div class="footer-giant" aria-hidden="true">${dgitLogoFull}</div>`;
+  <div class="footer-giant" aria-hidden="true">${dgitLogoFull}</div>
+  <div class="wrap footer-bar"><span>© ${new Date().getFullYear()} DGIT, Don’t Get It Twisted</span><a href="#main">Back to top</a></div>`;
 
 document.body.classList.toggle('dark',state.dark === true);
 document.documentElement.classList.toggle('dark', state.dark === true);

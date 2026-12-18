@@ -277,6 +277,58 @@ if (isLearnerPage) {
 } else {
   header.innerHTML = publicHeader;
 }
+const headerAccountCacheKey = 'dgit-header-account';
+
+function readHeaderAccount(userId) {
+  if (!userId) return null;
+  try {
+    const cached = JSON.parse(localStorage.getItem(headerAccountCacheKey));
+    return cached?.userId === userId ? cached : null;
+  } catch { return null; }
+}
+
+function paintHeaderAccount(control, appearance, signedIn) {
+  const showName = Boolean(control.closest('.actions'));
+  const signature = JSON.stringify([appearance, signedIn, showName]);
+  if (control.dataset.appearance === signature) return;
+  control.dataset.appearance = signature;
+  control.classList.toggle('avatar-only', signedIn && !showName);
+  control.replaceChildren();
+  control.setAttribute('aria-label', signedIn ? 'Your account' : 'Sign in');
+  if (!signedIn) {
+    control.textContent = 'Sign in';
+    return;
+  }
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar';
+  if (appearance?.src) {
+    const image = document.createElement('img');
+    image.src = appearance.src;
+    image.alt = '';
+    if (appearance.pixel) image.className = 'avatar-pixel-icon';
+    avatar.append(image);
+  } else if (appearance?.text) {
+    avatar.textContent = appearance.text;
+  }
+  control.append(avatar);
+  if (showName) control.append(document.createTextNode(appearance?.name ?? 'Account'));
+  if (appearance?.name) control.setAttribute('aria-label', 'Your account: ' + appearance.name);
+}
+
+function initializeHeaderAccount() {
+  const actions = header.querySelector('.actions');
+  const theme = header.querySelector('#theme');
+  if (!actions && !theme) return;
+  const control = document.createElement('button');
+  control.id = 'account';
+  control.className = 'btn account-button';
+  control.type = 'button';
+  control.disabled = true;
+  if (actions) actions.prepend(control); else theme.before(control);
+  paintHeaderAccount(control, readHeaderAccount(state.syncedFor), Boolean(state.syncedFor));
+}
+
+initializeHeaderAccount();
 document.querySelector('#theme').onclick = event => {
   state.dark = document.body.classList.toggle('dark');
   document.documentElement.classList.toggle('dark', state.dark);
@@ -694,6 +746,7 @@ if (page === 'index') {
     </div>`;
   top.querySelector('.home-controls').append(theme);
   header.replaceChildren(top);
+  initializeHeaderAccount();
   const trackEntries = Object.entries(roles);
   const featuredCourses = courseCatalog.filter(course => course.format === 'self-paced');
   const trackSymbol = '<span class="track-art" aria-hidden="true"><canvas width="208" height="106"></canvas></span>';

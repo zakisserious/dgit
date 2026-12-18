@@ -24,6 +24,7 @@ function foldCourseProgress() {
   const client = window.supabase && config ? window.supabase.createClient(config.url, config.publishableKey) : null;
   const here = () => location.origin + location.pathname + location.search;
   let user = null;
+  let authKnown = false;
   let syncing = null;
 
   // app.js writes days as Y-M-D without zero padding; Postgres returns YYYY-MM-DD.
@@ -139,10 +140,12 @@ function foldCourseProgress() {
   let profile = null;
 
   async function loadProfile() {
+    const userId = user?.id;
+    if (!userId) return;
     const { data, error } = await client.from('profiles')
-      .select('display_name, avatar, avatar_url, track_id, ai_level, daily_goal_min, onboarded_at').eq('id', user.id).single();
+      .select('display_name, avatar, avatar_url, track_id, ai_level, daily_goal_min, onboarded_at').eq('id', userId).single();
     if (error) throw error;
-    profile = data;
+    if (user?.id === userId) profile = data;
   }
 
   function savedSummary() {
@@ -463,6 +466,7 @@ function foldCourseProgress() {
   async function afterSignIn() {
     if (await syncAfterSignIn()) return;
     await loadProfile();
+    if (!profile) return;
     renderAccountButton();
     if (!profile.onboarded_at) profilePanel(true);
     else if (needsPassword()) passwordPanel('required');
@@ -471,6 +475,7 @@ function foldCourseProgress() {
   }
 
   async function signOut() {
+    try { localStorage.removeItem(headerAccountCacheKey); } catch {}
     await client.auth.signOut().catch(() => {});
     // The next person on this browser starts as a new guest.
     const { dark } = state;
@@ -616,25 +621,26 @@ function foldCourseProgress() {
   }
 
   function renderAccountButton() {
-    const actions = document.querySelector('header .actions');
-    const theme = document.querySelector('header #theme');
-    if (!actions && !theme) return;
-    document.querySelector('header #account')?.remove();
-    const control = document.createElement('button');
-    control.className = 'btn account-button';
-    control.id = 'account';
-    control.type = 'button';
-    if (!user) control.textContent = 'Sign in';
-    else if (!profile) control.textContent = 'Account';
-    else {
-      // The learner app header is tight: photo only there, photo and name elsewhere.
-      control.append(avatarNode(profile));
-      if (actions) control.append(document.createTextNode(profile.display_name ?? 'Account'));
-      else { control.classList.add('avatar-only'); control.setAttribute('aria-label', 'Your account: ' + (profile.display_name ?? '')); }
+    const control = document.querySelector('header #account');
+    if (!control) return;
+    const userId = authKnown ? user?.id : state.syncedFor;
+    let appearance = readHeaderAccount(userId);
+    if (user && profile) {
+      const avatar = avatarNode(profile);
+      const image = avatar.querySelector('img');
+      appearance = {
+        userId: user.id,
+        name: profile.display_name ?? 'Account',
+        src: image?.getAttribute('src') ?? null,
+        pixel: Boolean(image?.classList.contains('avatar-pixel-icon')),
+        text: avatar.textContent
+      };
+      try { localStorage.setItem(headerAccountCacheKey, JSON.stringify(appearance)); } catch {}
     }
-    if (user?.email) control.title = 'Signed in as ' + user.email;
+    paintHeaderAccount(control, appearance, Boolean(userId));
+    control.disabled = !authKnown;
+    control.title = user?.email ? 'Signed in as ' + user.email : '';
     control.onclick = user ? accountPanel : () => signInPanel('Sign in', 'Keep your XP, streak and saved prompts on every device.');
-    if (actions) actions.prepend(control); else theme.before(control);
   }
 
   // Called by app.js after Lesson 1. Returns true if it showed the sign-up panel.
@@ -888,7 +894,13 @@ function foldCourseProgress() {
   if (client) {
     renderAccountButton();
     client.auth.onAuthStateChange((event, session) => {
-      user = session?.user ?? null;
+      const nextUser = session?.user ?? null;
+      if (user?.id !== nextUser?.id) profile = null;
+      user = nextUser;
+      authKnown = true;
+      if (!user) {
+        try { localStorage.removeItem(headerAccountCacheKey); } catch {}
+      }
       if (event === 'PASSWORD_RECOVERY') setTimeout(() => passwordPanel('recovery'), 0);
       if (!user) profile = null;
       renderAccountButton();

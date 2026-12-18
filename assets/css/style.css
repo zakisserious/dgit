@@ -1464,3 +1464,5 @@ dialog.wide{width:min(640px,calc(100% - 24px))}
 /* The certificate wordmark glides into the shared header after loading. */
 .has-certificate-intro.certificate-logo-docking .site-intro { background: transparent; }
 .has-certificate-intro.certificate-logo-docking #header .brand-wordmark { opacity: 0; }
+
+.account-button:disabled { opacity: 1; }

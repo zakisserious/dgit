@@ -450,7 +450,7 @@ function updateShellStats() {
   document.querySelectorAll('.lesson-xp').forEach(xp => { xp.textContent = `${Number(state.xp) || 0} XP`; });
   document.querySelectorAll('.lesson-hearts').forEach(hearts => { hearts.outerHTML = heartsMarkup(state.hearts); });
 }
-const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="symbol" aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose ${item.name}</span></a>`).join('');
+const roleCards = () => Object.entries(roles).map(([id,item])=>`<a class="card" href="start.html?role=${id}" data-role="${id}"><span class="icon-frame" aria-hidden="true">${pixelIcon(item.icon)}</span><h3>${item.name}</h3><p>${item.work}</p><span class="link">Choose ${item.name}</span></a>`).join('');
 const intro = (tag,title,description) => `<p class="eyebrow">${tag}</p><h1>${title}</h1><p class="lede">${description}</p>`;
 const pageShell = (contents,narrow=false) => `<div class="wrap page ${narrow?'narrow':''}">${contents}</div>`;
 const comparison = () => `<section class="panel" aria-labelledby="comparison-heading">

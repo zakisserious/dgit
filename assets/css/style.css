@@ -620,7 +620,7 @@ dialog.lesson-sheet > * + * { margin-top: 0; }
 }
 .sample-strip .icon-frame { width: 40px; height: 40px; margin: 4px; }
 .sample-strip .icon-frame .pixel-icon { width: 26px; height: 26px; }
-.sample-strip .pixel-num { margin-left: auto; font-size: 1.1rem; }
+.sample-strip .pixel-num { margin-left: auto; font-size: 1.1rem; white-space: nowrap; }
 .sample-body { padding: clamp(18px, 2.4vw, 28px); }
 .sample-body > * + * { margin-top: 16px; }
 .sample-scenario { color: var(--muted-strong); }
@@ -663,10 +663,11 @@ dialog.lesson-sheet > * + * { margin-top: 0; }
 .round-steps li > * + * { margin-top: 10px; }
 .step-num { display: block; color: var(--band-accent); font: 400 2.4rem/1 var(--heading-font); }
 .round-steps p { color: var(--slate-300); }
-.keep { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(32px, 4vw, 56px); align-items: center; }
+.keep { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); align-items: center; }
 .keep-copy > * + * { margin-top: 16px; }
 .keep-copy p { color: var(--muted-strong); max-width: 46ch; }
-.keep-art { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: center; }
+.keep-art { display: contents; }
+.keep-tree { order: -1; }
 .keep-tree { display: block; width: auto; height: clamp(220px, 26vw, 340px); aspect-ratio: 937 / 1678; image-rendering: pixelated; }
 .cert-preview { margin: 4px; padding: 24px 20px; background: var(--white); color: var(--ink); text-align: center; box-shadow: var(--pixel), var(--lift); --edge: var(--ink); }
 .dark .cert-preview { --edge: var(--slate-200); }
@@ -1211,7 +1212,9 @@ html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: 
   .course-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
-  .home-hero, .keep { grid-template-columns: 1fr; }
+  .home-hero { grid-template-columns: 1fr; }
+  .keep { grid-template-columns: auto minmax(0, 1fr); }
+  .keep .cert-preview { grid-column: 1 / -1; max-width: 420px; }
   .home-wordmark { width: min(88%, 560px); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-grid { grid-template-columns: 1fr; }
@@ -1224,7 +1227,7 @@ html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: 
   .track-block, .track-block.big { grid-column: auto; min-height: 0; padding: 20px; }
   .track-block.big h3 { font-size: 1.4rem; }
   .round-steps, .course-blocks, .grid, .curriculum-grid { grid-template-columns: 1fr; }
-  .keep-tree { height: 220px; }
+  .keep-tree { height: 180px; }
   .course-layout { grid-template-columns: 1fr; }
   .compare-responses { grid-template-columns: 1fr; }
   .site-footer { grid-template-columns: 1fr; }
@@ -1248,3 +1251,6 @@ html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: 
 @media (forced-colors: active) {
   .btn, .panel, .card, .answer, dialog { border: 2px solid CanvasText; }
 }
+
+/* Coloured blocks keep their light outline in dark mode. */
+.dark :is(.answer.correct, .answer.wrong, .sample-result, .trophy.earned) { --edge: var(--slate-200); }

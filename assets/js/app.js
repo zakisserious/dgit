@@ -55,7 +55,7 @@
     }
     ]
   },
-  project: {name:'Project Management', icon:'cogs.png', work:'Turn messy notes into action plans, status updates, and risk registers.', example:'Turn these meeting notes into an action log with owners, dates, and open decisions. Mark any missing owner as unassigned.',
+  project: {name:'Project management', icon:'cogs.png', work:'Turn messy notes into action plans, status updates, and risk registers.', example:'Turn these meeting notes into an action log with owners, dates, and open decisions. Mark any missing owner as unassigned.',
     modules: [
     {
       title: "Action logs",
@@ -247,7 +247,7 @@ const button = (url,text,primary=false) => `<a class="btn ${primary?'primary':''
 const pixelIcon = file => `<img class="pixel-icon ${file.endsWith('.svg') ? 'pixel-mono' : 'pixel-color'}" src="assets/img/icons/${file}" alt="" width="32" height="32" decoding="async">`;
 const courseArtwork = ['ai-brain.png', 'typewriter.png', 'calculator.png', 'notes.svg', 'microchip.png',
   'cogs.png', 'robot.png', 'message.png', 'ruler.png', 'lock.svg'];
-const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="44" height="30"><span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
+const brand = '<a class="brand" href="index.html"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"><span class="brand-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></span></a>';
 const dockTabs = [
   { page: 'index', label: 'Home', icon: 'home.svg' },
   { page: 'tracks', label: 'Tracks', icon: 'tracks.svg' },
@@ -283,7 +283,6 @@ const footerContent = `<div class="wrap site-footer">
     </div>`).join('')}</nav>
   </div>
   <div class="footer-giant" aria-hidden="true"><div class="wrap"><div class="footer-wordmark dgit-wordmark"><span>DGIT</span></div></div></div>`;
-const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 document.body.classList.toggle('dark',state.dark === true);
 document.documentElement.classList.toggle('dark', state.dark === true);
@@ -293,7 +292,7 @@ renderDock();
 // The footer repeats every link, so the dock steps aside while the footer is on screen.
 if ('IntersectionObserver' in window) {
   const dock = document.querySelector('.site-dock');
-  if (dock) new IntersectionObserver(([entry]) => dock.classList.toggle('dock-away', entry.isIntersecting))
+  if (dock) new IntersectionObserver(([entry]) => dock.classList.toggle('dock-away', entry.isIntersecting), {rootMargin: '0px 0px -20% 0px'})
     .observe(footer);
 }
 if (isLearnerPage) {
@@ -611,7 +610,7 @@ const techTracks = [
 
 function heartsMarkup(count) {
   const hearts = Math.max(0, Number(count) || 0);
-  return `<span class="hearts lesson-hearts" role="img" aria-label="${hearts} hearts">${Array.from({length: Math.max(5, hearts)}, (_, i) =>
+  return `<span class="hearts lesson-hearts" role="img" aria-label="${hearts} heart${hearts === 1 ? '' : 's'}">${Array.from({length: Math.max(5, hearts)}, (_, i) =>
     `<img class="heart${i < hearts ? '' : ' lost'}" src="assets/img/icons/heart.png" alt="" width="20" height="20">`).join('')}</span>`;
 }
 
@@ -749,7 +748,7 @@ if (page === 'index') {
   const theme = header.querySelector('#theme');
   const top = document.createElement('div');
   top.className = 'wrap home-header';
-  top.innerHTML = `<a class="brand home-brand" href="index.html" aria-label="DGIT home"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="44" height="30"><span class="home-wordmark-destination dgit-wordmark" aria-hidden="true"><span>DGIT<span class="wordmark-dot">.</span></span></span></a>
+  top.innerHTML = `<a class="brand home-brand" href="index.html" aria-label="DGIT home"><img class="brand-logo" src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037"><span class="home-wordmark-destination dgit-wordmark" aria-hidden="true"><span>DGIT<span class="wordmark-dot">.</span></span></span></a>
     <div class="home-docked-wordmark dgit-wordmark" aria-hidden="true" hidden><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></div>
     ${navLinks}
     <div class="actions home-controls"></div>`;
@@ -762,7 +761,7 @@ if (page === 'index') {
       <div class="hero-copy">
         <h1 class="home-wordmark dgit-wordmark"><span>DGIT<span class="wordmark-dot" aria-hidden="true">.</span></span></h1>
         <p class="hero-headline">Don’t get it twisted.</p>
-        <p class="hero-sub">Learn to use AI at work in five-minute rounds. Pick your job, play a lesson, keep the prompts that work.</p>
+        <p class="hero-sub">Learn to use AI at work in five-minute rounds.</p>
         <a class="btn primary btn-lg" href="tracks.html">Pick your track</a>
       </div>
       ${sampleQuestion()}
@@ -790,7 +789,7 @@ if (page === 'index') {
       <div class="keep-art">
         <img class="keep-tree" src="assets/img/progression-tree.png" alt="" width="937" height="1678">
         <div class="cert-preview" aria-label="Certificate preview">
-          <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="58" height="40">${pixelIcon('certificate.png')}</div>
+          <div class="certificate-emblems"><img src="assets/img/dgit-logo-transparent.png" alt="" width="1517" height="1037">${pixelIcon('certificate.png')}</div>
           <h3>Certificate of completion</h3>
           <p><strong>${certificateCourse.title}</strong></p>
           <p>All ${certificateCourse.modules.length} understanding checks passed</p>
@@ -859,7 +858,7 @@ if (page === 'start') {
   };
 }
 function progressBar(label, value, max) {
-  return `<progress class="progress" aria-label="${label}" value="${value}" max="${max}"></progress>`;
+  return segmentBar(label, value, max);
 }
 
 let sheetReturnFocus;

@@ -30,10 +30,13 @@
   };
   const bar = (name, done, total, href) => {
     const row = el('div', 'track-progress');
-    const meter = el('progress');
-    meter.max = total;
-    meter.value = done;
+    const meter = el('div', 'seg-bar');
+    meter.setAttribute('role', 'progressbar');
     meter.setAttribute('aria-label', `${name}: ${done} of ${total}`);
+    meter.setAttribute('aria-valuemin', '0');
+    meter.setAttribute('aria-valuemax', String(total));
+    meter.setAttribute('aria-valuenow', String(done));
+    for (let i = 0; i < total; i++) meter.append(el('span', i < done ? 'on' : ''));
     row.append(link(name, href), meter, el('span', 'muted', `${done}/${total}`));
     return row;
   };
@@ -67,7 +70,7 @@
     const tiles = el('div', 'stat-tiles');
     tiles.append(tile('xp.svg', `${state.xp ?? 0}`, 'XP'),
       state.streak ? tile('streak.svg', `${state.streak}`, 'day streak') : tile('streak.svg', '0', 'Start your streak today'),
-      tile('heart.png', `${state.hearts ?? 5}`, 'hearts'), tile('certificate.png', `${lessons}`, 'lessons done'));
+      tile('heart.png', `${state.hearts ?? 5}`, 'hearts'), tile('learn.svg', `${lessons}`, 'lessons done'));
     const perks = el('ul', 'perks');
     for (const text of ['Your progress on every device', 'A profile photo and a place on the weekly leaderboard', 'Trophies as you learn', 'AI feedback on your prompts'])
       perks.append(el('li', '', text));

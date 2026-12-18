@@ -485,7 +485,7 @@ function foldCourseProgress() {
   }
 
   function signInPanel(title, intro, sheet = false) {
-    const progress = sheet ? `<div class="stats"><span class="chip">${pixelIcon('xp.svg')} ${state.xp} XP</span><span class="chip">${pixelIcon('streak.svg')} ${state.streak ? state.streak + ' day streak' : 'Start your streak today'}</span><span class="chip">${pixelIcon('heart.png')} ${state.hearts} hearts</span></div>` : '';
+    const progress = sheet ? `<div class="stats"><span class="chip">${pixelIcon('xp.svg')} <b class="pixel-num">${state.xp}</b> XP</span><span class="chip">${pixelIcon('streak.svg')} ${state.streak ? `<b class="pixel-num">${state.streak}</b> day streak` : 'Start your streak today'}</span><span class="chip">${pixelIcon('heart.png')} ${state.hearts} hearts</span></div>` : '';
     openDialog(`<p class="eyebrow">${sheet ? 'Lesson 1 complete' : 'Your account'}</p><h3>${title}</h3><p class="muted">${intro}</p>${progress}
       <button class="btn primary" id="google-sign-in" type="button">Continue with Google</button>
       <form id="email-sign-in" novalidate>

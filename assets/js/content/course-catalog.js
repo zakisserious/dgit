@@ -37,7 +37,7 @@ const courseCatalog = [
     "id": 2,
     "title": "Prompt Engineering & Communicating with AI",
     "format": "self-paced",
-    "level": "Beginner–Intermediate",
+    "level": "Beginner to Intermediate",
     "description": "Learn to communicate clearly with AI, provide useful context, refine outputs, build reusable prompts and create repeatable prompting systems.",
     "modules": [
       {
@@ -109,7 +109,7 @@ const courseCatalog = [
     "id": 4,
     "title": "AI Research & Document Intelligence",
     "format": "self-paced",
-    "level": "Beginner–Intermediate",
+    "level": "Beginner to Intermediate",
     "description": "Use AI to research questions, analyse source material, process documents, work with spreadsheets and extract insights from collections of information.",
     "modules": [
       {
@@ -144,7 +144,7 @@ const courseCatalog = [
     "id": 5,
     "title": "Mastering AI Tools & Ecosystems",
     "format": "outline",
-    "level": "Beginner–Intermediate",
+    "level": "Beginner to Intermediate",
     "description": "Discover and compare AI tools, platforms and models, experiment with specialised applications and assemble a useful personal AI toolkit.",
     "modules": [
       {
@@ -218,7 +218,7 @@ const courseCatalog = [
     "id": 7,
     "title": "AI Agents & Custom Assistants",
     "format": "outline",
-    "level": "Intermediate–Advanced",
+    "level": "Intermediate to Advanced",
     "description": "Build assistants and agents that retrieve information, use tools, execute multi-step tasks and operate within defined boundaries.",
     "modules": [
       {
@@ -290,7 +290,7 @@ const courseCatalog = [
     "id": 9,
     "title": "AI Content & Creative Production",
     "format": "outline",
-    "level": "Beginner–Intermediate",
+    "level": "Beginner to Intermediate",
     "description": "Use specialised AI tools to create images, videos, advertisements, presentations and marketing content, combining applications into coherent creative workflows.",
     "modules": [
       {

@@ -1326,3 +1326,4 @@ html.has-certificate-intro, html:has(.printing-certificate) { scrollbar-gutter: 
 }
 .site-dock { --edge: var(--ink); }
 .dark .site-dock { --edge: var(--slate-200); }
+body:has(.site-dock):has(#footer > *) { padding-bottom: 0; }

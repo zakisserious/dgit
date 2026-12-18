@@ -1102,7 +1102,8 @@ footer {
 .footer-links ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .footer-links a { color: var(--paper); font-size: .95rem; font-weight: 550; }
 .footer-links a:hover { color: var(--indigo-300); text-decoration: underline; text-underline-offset: 4px; }
-.footer-giant { margin-top: clamp(56px, 9vw, 120px); overflow: hidden; line-height: 0; }
+.footer-giant { margin-top: clamp(56px, 9vw, 120px); padding: 0 24px clamp(32px, 5vw, 64px); display: flex; justify-content: center; line-height: 0; }
+.footer-logo { display: block; width: min(100%, 1100px); height: auto; color: #F4F3EF; --dgit-slip: #9DB2FF; }
 .footer-wordmark { position: relative; width: 94%; color: var(--indigo-300); font: 400 clamp(4rem, 24vw, 22rem)/.8 var(--heading-font); letter-spacing: .04em; transform: translateY(18%); }
 
 /* Wordmark drawn from the shared pixel mask */
